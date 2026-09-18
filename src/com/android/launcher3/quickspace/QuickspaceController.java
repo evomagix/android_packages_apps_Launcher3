@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://apache.org
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,18 +16,12 @@
 package com.android.launcher3.quickspace;
 
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
+import static com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR;
 
-import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.Icon;
-import android.os.Handler;
 import android.media.MediaMetadata;
-import android.media.session.MediaController;
-import android.media.session.MediaSession;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
-import android.text.TextUtils;
+import android.os.Handler;
 import android.util.Log;
 import android.view.View.OnClickListener;
 
@@ -36,7 +30,6 @@ import com.android.internal.util.crdroid.OmniJawsClient;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.util.MediaSessionManagerHelper;
-import com.android.launcher3.util.PackageUserKey;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,21 +57,10 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
     private static final long PSA_UPDATE_DELAY_MS = 3 * 60 * 1000;
 
     private final Handler mHandler = MAIN_EXECUTOR.getHandler();
-
-<<<<<<< HEAD
-=======
-    private enum WeatherProvider { OMNIJAWS, SERAPHIX }
-    private WeatherProvider mProvider;
-
-    private SeraphixDataProvider mSeraphix;
-    private String mSeraphixText;
-    private Icon mSeraphixIcon;
-    private String mLastText;
-    private int mLastBmpHash;
+    private final Handler mBgHandler = UI_HELPER_EXECUTOR.getHandler();
 
     private final MediaSessionManagerHelper mMediaSessionHelper;
 
->>>>>>> 7fef086d28 (Launcher3: Quickspace: Update media session helper)
     private final Runnable mOnDataUpdatedRunnable = new Runnable() {
             @Override
             public void run() {
@@ -157,6 +139,7 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
             mWeatherClient.removeObserver(mContext, this);
             mOmniRegistered = false;
         }
+        mBgHandler.removeCallbacks(mWeatherRunnable);
         mWeatherClient = null;
         mWeatherInfo = null;
         mConditionImage = null;
@@ -168,9 +151,7 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
         if (mListeners.isEmpty()) {
             removeOmniIfRegistered();
             unregisterMediaController();
-            mHandler.removeCallbacks(mPsaRunnable);
-            mHandler.removeCallbacks(mWeatherRunnable);
-            mHandler.removeCallbacks(mOnDataUpdatedRunnable);
+            removePendingCallbacks();
         }
     }
 
@@ -254,11 +235,15 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
         return capitalized.toString().trim();
     }
 
+    private void removePendingCallbacks() {
+        mHandler.removeCallbacks(mPsaRunnable);
+        mHandler.removeCallbacks(mOnDataUpdatedRunnable);
+        mBgHandler.removeCallbacks(mWeatherRunnable);
+    }
+
     public void onPause() {
         unregisterMediaController();
-        mHandler.removeCallbacks(mPsaRunnable);
-        mHandler.removeCallbacks(mWeatherRunnable);
-        mHandler.removeCallbacks(mOnDataUpdatedRunnable);
+        removePendingCallbacks();
     }
 
     public void onResume() {
@@ -271,12 +256,9 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
 
     public void onDestroy() {
         unregisterMediaController();
-        mHandler.removeCallbacks(mPsaRunnable);
-        mHandler.removeCallbacks(mWeatherRunnable);
-        mHandler.removeCallbacks(mOnDataUpdatedRunnable);
-        for (OnDataListener listener : new ArrayList<>(mListeners)) {
-            removeListener(listener);
-        }
+        removePendingCallbacks();
+        mListeners.clear();
+        removeOmniIfRegistered();
     }
 
     @Override
@@ -305,8 +287,9 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
     }
 
     private void queryAndUpdateWeather() {
-        mHandler.removeCallbacks(mWeatherRunnable);
-        mHandler.post(mWeatherRunnable);
+        if (mWeatherClient == null) return;
+        mBgHandler.removeCallbacks(mWeatherRunnable);
+        mBgHandler.post(mWeatherRunnable);
     }
 
     public void notifyListeners() {
