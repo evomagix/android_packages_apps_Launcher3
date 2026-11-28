@@ -25,7 +25,7 @@ import android.os.Handler;
 import android.util.Log;
 import android.view.View.OnClickListener;
 
-import com.android.internal.util.crdroid.OmniJawsClient;
+import org.omnirom.omnijaws.client.OmniJawsClient;
 
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
