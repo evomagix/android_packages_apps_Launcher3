@@ -535,6 +535,8 @@ android_library {
     static_libs: [
         "OmniJawsClient",
         "SystemUI-statsd",
+        "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibSliderPreference",
         "QuickstepResLib",
         // Compose dep
         "androidx.compose.runtime_runtime",
@@ -574,6 +576,7 @@ android_app {
         "Home",
         "Launcher2",
         "Launcher3",
+        "TrebuchetQuickStep",
         "QuickSearchBox",
     ],
     required: [
