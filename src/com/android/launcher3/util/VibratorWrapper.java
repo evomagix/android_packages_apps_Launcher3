@@ -70,6 +70,10 @@ public class VibratorWrapper {
 
     private boolean mIsHapticFeedbackEnabled;
 
+    public boolean hasVibrator() {
+        return mHasVibrator;
+    }
+
     @Inject
     public VibratorWrapper(@ApplicationContext Context context, SettingsCache settingsCache,
             DaggerSingletonTracker tracker) {
