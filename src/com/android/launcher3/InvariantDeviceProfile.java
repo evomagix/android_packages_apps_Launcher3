@@ -469,7 +469,7 @@ public class InvariantDeviceProfile {
 
         inlineNavButtonsEndSpacing = closestProfile.inlineNavButtonsEndSpacing;
 
-        // DriftVaneOS: user icon / label size and drawer columns
+        // CustomOS: user icon / label size and drawer columns
         final float dvIcon = dvPercent(mPrefs.get(DV_ICON_SCALE));
         final float dvText = dvPercent(mPrefs.get(DV_TEXT_SCALE));
         iconSize = dvScaled(displayOption.iconSizes, dvIcon);

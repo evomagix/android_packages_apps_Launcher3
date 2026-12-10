@@ -265,7 +265,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val DRAWER_OPEN_KEYBOARD = backedUpItem("pref_drawer_open_keyboard", false)
         @JvmField val SHOW_DESKTOP_LABELS = backedUpItem("pref_desktop_show_labels", true)
         @JvmField val SHOW_DRAWER_LABELS = backedUpItem("pref_drawer_show_labels", true)
-        // DriftVaneOS launcher customizations
+        // CustomOS launcher customizations
         @JvmField val DV_ICON_SCALE = backedUpItem("pref_dv_icon_scale", "100")
         @JvmField val DV_TEXT_SCALE = backedUpItem("pref_dv_text_scale", "100")
         @JvmField val DV_DRAWER_COLUMNS = backedUpItem("pref_dv_drawer_columns", "0")
