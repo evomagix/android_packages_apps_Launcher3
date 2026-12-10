@@ -62,11 +62,18 @@ public class QuickSpaceActionReceiver {
     }
 
     private static void openOmniJawsWeather(View view) {
-        Intent i = OmniJawsClient.get().getSettingsIntent();
+        Intent i = new Intent();
+        i.setClassName("org.omnirom.omnijaws", "org.omnirom.omnijaws.WeatherActivity");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try {
             launcherFrom(view).startActivitySafely(view, i, null);
-        } catch (ActivityNotFoundException | SecurityException ignored) { }
+        } catch (ActivityNotFoundException | SecurityException e) {
+            try {
+                Intent fallback = OmniJawsClient.get().getSettingsIntent();
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                launcherFrom(view).startActivitySafely(view, fallback, null);
+            } catch (ActivityNotFoundException | SecurityException ignored) { }
+        }
     }
 
     public static OnClickListener getCalendarAction() { return calendarClick; }
