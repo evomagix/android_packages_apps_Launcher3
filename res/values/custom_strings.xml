@@ -35,4 +35,12 @@
         <item>5</item>
         <item>6</item>
     </string-array>
+    <string name="pref_swipe_down_notifications_title">Swipe down for notifications</string>
+    <string name="pref_swipe_down_notifications_summary">Swipe down anywhere on the home screen to expand the notification panel</string>
+    <string name="pref_drawer_blur_title">Blur in App Drawer &amp; Recents</string>
+    <string name="pref_drawer_blur_summary">Apply real-time background blur behind the app drawer and overview</string>
+    <string name="pref_recents_meminfo_title">Show RAM usage in Recents</string>
+    <string name="pref_recents_meminfo_summary">Display available and total memory in the overview screen</string>
+    <string name="pref_icon_pack_title">Icon pack</string>
+    <string name="pref_icon_pack_default">System default</string>
 </resources>

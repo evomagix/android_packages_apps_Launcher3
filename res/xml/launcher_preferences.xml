@@ -38,6 +38,13 @@
             android:title="@string/pref_sleep_gesture_title"
             android:summary="@string/pref_sleep_gesture_summary" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="pref_swipe_down_notifications"
+            android:persistent="true"
+            android:title="@string/pref_swipe_down_notifications_title"
+            android:summary="@string/pref_swipe_down_notifications_summary" />
+
         <com.android.launcher3.settings.NotificationDotsPreference
             android:key="pref_icon_badging"
             android:title="@string/notification_dots_title"
@@ -378,6 +385,27 @@
     <PreferenceCategory
         android:key="interface_category"
         android:title="@string/interface_category_title">
+        <ListPreference
+            android:key="pref_icon_pack"
+            android:title="@string/pref_icon_pack_title"
+            android:defaultValue=""
+            android:persistent="true"
+            launcher:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_drawer_blur"
+            android:title="@string/pref_drawer_blur_title"
+            android:summary="@string/pref_drawer_blur_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_recents_meminfo"
+            android:title="@string/pref_recents_meminfo_title"
+            android:summary="@string/pref_recents_meminfo_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
         
         <ListPreference
             android:key="pref_dv_icon_scale"

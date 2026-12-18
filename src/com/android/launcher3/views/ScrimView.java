@@ -30,6 +30,7 @@ import androidx.annotation.Px;
 import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.Insettable;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.util.SystemUiController;
 
 import java.util.ArrayList;
@@ -70,6 +71,10 @@ public class ScrimView extends View implements Insettable {
 
     @Override
     public void setBackgroundColor(int color) {
+        if (color != Color.TRANSPARENT && Color.alpha(color) == 255
+                && LauncherPrefs.DRAWER_BLUR.get(getContext())) {
+            color = ColorUtils.setAlphaComponent(color, 210);
+        }
         mBackgroundColor = color;
         updateSysUiColors();
         dispatchVisibilityListenersIfNeeded();

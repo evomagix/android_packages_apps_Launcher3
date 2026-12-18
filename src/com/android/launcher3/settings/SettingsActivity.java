@@ -49,6 +49,11 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
+import kotlin.Pair;
+import java.util.List;
+import com.android.launcher3.icons.IconPackManager;
+import com.android.launcher3.LauncherAppState;
+import androidx.preference.ListPreference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceFragmentCompat.OnPreferenceStartFragmentCallback;
 import androidx.preference.PreferenceFragmentCompat.OnPreferenceStartScreenCallback;
@@ -250,6 +255,24 @@ public class SettingsActivity extends FragmentActivity
                 if (!initPreference(preference)) {
                     screen.removePreference(preference);
                 }
+            }
+            Preference iconPackPref = findPreference("pref_icon_pack");
+            if (iconPackPref instanceof ListPreference lp) {
+                List<Pair<String, String>> packs = IconPackManager.getInstalledIconPacks(requireContext());
+                CharSequence[] entries = new CharSequence[packs.size() + 1];
+                CharSequence[] values = new CharSequence[packs.size() + 1];
+                entries[0] = getString(R.string.pref_icon_pack_default);
+                values[0] = "";
+                for (int i = 0; i < packs.size(); i++) {
+                    entries[i + 1] = packs.get(i).getSecond();
+                    values[i + 1] = packs.get(i).getFirst();
+                }
+                lp.setEntries(entries);
+                lp.setEntryValues(values);
+                lp.setOnPreferenceChangeListener((pref, newVal) -> {
+                    MAIN_EXECUTOR.post(() -> LauncherAppState.getInstance(requireContext()).getModel().forceReload());
+                    return true;
+                });
             }
 
             // If the target preference is not in the current preference screen, find the parent

@@ -23,8 +23,20 @@
     android:theme="?attr/overviewActionsContainerStyle"
     tools:ignore="ButtonStyle">
 
+    <TextView
+        android:id="@+id/recents_meminfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
+        android:textSize="12sp"
+        android:alpha="0.85"
+        android:textColor="?android:attr/textColorPrimary"
+        android:visibility="gone" />
+
     <LinearLayout
-        android:id="@+id/action_buttons"
+        android:id="@+id/action_buttons" 
         android:layout_width="wrap_content"
         android:layout_height="@dimen/overview_actions_height"
         android:layout_gravity="bottom|center_horizontal"

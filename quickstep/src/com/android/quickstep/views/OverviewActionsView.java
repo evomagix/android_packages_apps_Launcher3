@@ -28,6 +28,9 @@ import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import com.android.launcher3.LauncherPrefs;
+import android.widget.TextView;
+import android.text.format.Formatter;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.Nullable;
@@ -150,6 +153,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
      * mActionButtons, since it is the sole button that appears for a grouped task.
      */
     private Button mSaveAppPairButton;
+    private TextView mMemInfoView;
 
     @ActionsHiddenFlags
     private int mHiddenFlags;
@@ -214,6 +218,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
+        mMemInfoView = findViewById(R.id.recents_meminfo);
+        updateMemInfo();
     }
 
     /**
@@ -434,6 +440,30 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     /**
      * Updates device profile and task size for this view to draw with.
      */
+    
+    private void updateMemInfo() {
+        if (mMemInfoView == null) return;
+        if (!LauncherPrefs.RECENTS_MEMINFO.get(getContext())) {
+            mMemInfoView.setVisibility(View.GONE);
+            return;
+        }
+        ActivityManager am = getContext().getSystemService(ActivityManager.class);
+        if (am != null) {
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            String avail = Formatter.formatShortFileSize(getContext(), mi.availMem);
+            String total = Formatter.formatShortFileSize(getContext(), mi.totalMem);
+            mMemInfoView.setText("RAM: " + avail + " / " + total);
+            mMemInfoView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility == View.VISIBLE) updateMemInfo();
+    }
+
     public void updateDimension(DeviceProfile dp, Rect taskSize) {
         mDp = dp;
         mTaskSize.set(taskSize);
