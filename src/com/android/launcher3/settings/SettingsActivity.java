@@ -27,12 +27,16 @@ import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
 import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherApps;
+import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.MenuItem;
@@ -123,9 +127,18 @@ public class SettingsActivity extends FragmentActivity
         });
 
         Intent intent = getIntent();
-        if (intent.hasExtra(EXTRA_FRAGMENT_ROOT_KEY) || intent.hasExtra(EXTRA_FRAGMENT_ARGS)
-                || intent.hasExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY)) {
+        if (getActionBar() != null) {
             getActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
+        boolean isNight = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (isNight && (Settings.Secure.getIntForUser(
+                getContentResolver(), "custom_monet_amoled_black", 0, UserHandle.USER_CURRENT) == 1
+                || Settings.Secure.getIntForUser(
+                getContentResolver(), "custom_amoled_black", 0, UserHandle.USER_CURRENT) == 1)) {
+            getWindow().getDecorView().setBackgroundColor(Color.BLACK);
+            rootView.setBackgroundColor(Color.BLACK);
         }
 
         if (savedInstanceState == null) {
@@ -250,12 +263,8 @@ public class SettingsActivity extends FragmentActivity
             setPreferencesFromResource(R.xml.launcher_preferences, rootKey);
 
             PreferenceScreen screen = getPreferenceScreen();
-            for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
-                Preference preference = screen.getPreference(i);
-                if (!initPreference(preference)) {
-                    screen.removePreference(preference);
-                }
-            }
+            initPreferenceGroup(screen);
+
             Preference iconPackPref = findPreference("pref_icon_pack");
             if (iconPackPref instanceof ListPreference lp) {
                 List<Pair<String, String>> packs = IconPackManager.getInstalledIconPacks(requireContext());
@@ -270,7 +279,16 @@ public class SettingsActivity extends FragmentActivity
                 lp.setEntries(entries);
                 lp.setEntryValues(values);
                 lp.setOnPreferenceChangeListener((pref, newVal) -> {
-                    MAIN_EXECUTOR.post(() -> LauncherAppState.getInstance(requireContext()).getModel().forceReload("IconPackChange"));
+                    IconPackManager.clearCache();
+                    MAIN_EXECUTOR.post(() -> {
+                        Context ctx = getContext();
+                        if (ctx == null) return;
+                        LauncherAppState app = LauncherAppState.getInstance(ctx);
+                        app.getIconProvider().updateSystemState();
+                        InvariantDeviceProfile idp = app.getInvariantDeviceProfile();
+                        app.getIconCache().updateIconParams(idp.fillResIconDpi, idp.iconBitmapSize);
+                        app.getModel().forceReload("IconPackChange");
+                    });
                     return true;
                 });
             }
@@ -296,10 +314,30 @@ public class SettingsActivity extends FragmentActivity
             }
         }
 
+        private void initPreferenceGroup(PreferenceGroup group) {
+            for (int i = group.getPreferenceCount() - 1; i >= 0; i--) {
+                Preference preference = group.getPreference(i);
+                if (!initPreference(preference)) {
+                    group.removePreference(preference);
+                } else if (preference instanceof PreferenceGroup subGroup
+                        && !(preference instanceof PreferenceScreen)) {
+                    initPreferenceGroup(subGroup);
+                    if (subGroup.getPreferenceCount() == 0) {
+                        group.removePreference(subGroup);
+                    }
+                }
+            }
+        }
+
         private boolean isKeyInPreferenceGroup(String targetKey, PreferenceGroup parent) {
             for (int i = 0; i < parent.getPreferenceCount(); i++) {
                 Preference pref = parent.getPreference(i);
                 if (pref.getKey() != null && pref.getKey().equals(targetKey)) {
+                    return true;
+                }
+                if (pref instanceof PreferenceGroup subGroup
+                        && !(pref instanceof PreferenceScreen)
+                        && isKeyInPreferenceGroup(targetKey, subGroup)) {
                     return true;
                 }
             }

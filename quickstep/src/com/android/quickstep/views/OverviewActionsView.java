@@ -413,6 +413,28 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     public void updateVerticalMargin(NavigationMode mode) {
         updateActionBarPosition(mActionButtons);
         updateActionBarPosition(mSaveAppPairButton);
+        updateMemInfoPosition();
+    }
+
+    private void updateMemInfoPosition() {
+        if (mMemInfoView == null || mDp == null) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int gap = Math.round(8 * density);
+        int pillHeight = Math.round(26 * density);
+        int actionsBottom = getBottomMargin();
+        int actionsHeight = mDp.getOverviewProfile().getActionsHeight();
+        int minBottom = mInsets.bottom + Math.round(6 * density);
+
+        LayoutParams lp = (LayoutParams) mMemInfoView.getLayoutParams();
+        int belowBottom = actionsBottom - gap - pillHeight;
+        if (belowBottom >= minBottom) {
+            lp.setMargins(lp.leftMargin, 0, lp.rightMargin, belowBottom);
+        } else {
+            lp.setMargins(lp.leftMargin, 0, lp.rightMargin, actionsBottom + actionsHeight + gap);
+        }
+        mMemInfoView.setLayoutParams(lp);
     }
 
     /** Positions actions buttons according to device settings and insets. */
@@ -462,7 +484,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             am.getMemoryInfo(mi);
             String avail = Formatter.formatShortFileSize(getContext(), mi.availMem);
             String total = Formatter.formatShortFileSize(getContext(), mi.totalMem);
-            mMemInfoView.setText("RAM: " + avail + " / " + total);
+            mMemInfoView.setText(getContext().getString(R.string.recents_meminfo_text, avail, total));
             mMemInfoView.setVisibility(View.VISIBLE);
         }
     }

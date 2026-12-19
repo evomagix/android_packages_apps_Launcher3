@@ -20,6 +20,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="center_horizontal|bottom"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:theme="?attr/overviewActionsContainerStyle"
     tools:ignore="ButtonStyle">
 
@@ -27,16 +29,18 @@
         android:id="@+id/recents_meminfo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="@drawable/bg_recents_meminfo_pill"
+        android:fontFamily="google-sans-text-medium"
         android:paddingHorizontal="12dp"
         android:paddingVertical="4dp"
         android:textSize="12sp"
-        android:alpha="0.85"
+        android:alpha="0.88"
         android:textColor="?android:attr/textColorPrimary"
         android:visibility="gone" />
 
     <LinearLayout
-        android:id="@+id/action_buttons" 
+        android:id="@+id/action_buttons"
         android:layout_width="wrap_content"
         android:layout_height="@dimen/overview_actions_height"
         android:layout_gravity="bottom|center_horizontal"

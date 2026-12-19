@@ -30,7 +30,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_WORKSPACE_LONGPRESS;
 
 import android.graphics.PointF;
-import android.app.StatusBarManager;
 import android.graphics.Rect;
 import android.view.GestureDetector;
 import android.view.HapticFeedbackConstants;
@@ -240,24 +239,6 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         if (LauncherPrefs.SLEEP_GESTURE.get(mWorkspace.getContext())) {
             mLauncher.onSleepEvent(event);
             return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
-        if (e1 == null || e2 == null || !canHandleLongPress()) {
-            return false;
-        }
-        float dy = e2.getY() - e1.getY();
-        float dx = Math.abs(e2.getX() - e1.getX());
-        if (dy > mTouchSlop * 2 && dy > dx * 1.5f && velocityY > 0
-                && LauncherPrefs.SWIPE_DOWN_NOTIFICATIONS.get(mWorkspace.getContext())) {
-            StatusBarManager sbm = mLauncher.getSystemService(StatusBarManager.class);
-            if (sbm != null) {
-                sbm.expandNotificationsPanel();
-                return true;
-            }
         }
         return false;
     }

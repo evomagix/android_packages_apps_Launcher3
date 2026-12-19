@@ -259,7 +259,7 @@ public class BaseDepthControllerImpl<
 
         int previousBlur = mCurrentBlur;
         float blurScale = LauncherPrefs.DRAWER_BLUR.get(mContainer)
-                ? (LauncherPrefs.BLUR_DEPTH.get(mContainer) / 50f) : 0f;
+                ? Math.max(0f, Math.min(2f, LauncherPrefs.BLUR_DEPTH.get(mContainer) / 50f)) : 0f;
         int newBlur = shouldBlur() ? (int) (blurAmount * mMaxBlurRadius * blurScale) : 0;
         int delta = Math.abs(newBlur - previousBlur);
         if (skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0 && previousBlur != 0

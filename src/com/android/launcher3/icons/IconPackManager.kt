@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import com.android.launcher3.LauncherPrefs
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
 
 object IconPackManager {
     private const val TAG = "IconPackManager"
@@ -19,8 +20,14 @@ object IconPackManager {
         "com.anddoes.launcher.THEME",
         "ginlemon.smartlauncher.THEMES"
     )
+
+    @Volatile
     private var cachedPackPkg: String = ""
+
+    @Volatile
     private var cachedPackRes: Resources? = null
+
+    @Volatile
     private var componentMap: Map<String, String> = emptyMap()
 
     @JvmStatic
@@ -41,31 +48,55 @@ object IconPackManager {
         return found.entries.map { it.key to it.value }.sortedBy { it.second.lowercase() }
     }
 
+    @JvmStatic
+    @Synchronized
+    fun clearCache() {
+        cachedPackPkg = ""
+        cachedPackRes = null
+        componentMap = emptyMap()
+    }
+
+    private fun parseAppFilter(parser: XmlPullParser, map: MutableMap<String, String>) {
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            if (event == XmlPullParser.START_TAG && parser.name == "item") {
+                val comp = parser.getAttributeValue(null, "component")
+                val drawable = parser.getAttributeValue(null, "drawable")
+                if (!comp.isNullOrBlank() && !drawable.isNullOrBlank()) {
+                    map[comp] = drawable
+                }
+            }
+            event = parser.next()
+        }
+    }
+
     @Synchronized
     private fun ensureLoaded(context: Context, packPkg: String) {
-        if (packPkg == cachedPackPkg) return
+        if (packPkg == cachedPackPkg && (packPkg.isBlank() || cachedPackRes != null)) return
         cachedPackPkg = packPkg
         cachedPackRes = null
         componentMap = emptyMap()
         if (packPkg.isBlank()) return
         try {
             val res = context.packageManager.getResourcesForApplication(packPkg)
-            cachedPackRes = res
             val map = HashMap<String, String>()
             val xmlId = res.getIdentifier("appfilter", "xml", packPkg)
             if (xmlId != 0) {
                 res.getXml(xmlId).use { parser ->
-                    var event = parser.eventType
-                    while (event != XmlPullParser.END_DOCUMENT) {
-                        if (event == XmlPullParser.START_TAG && parser.name == "item") {
-                            val comp = parser.getAttributeValue(null, "component")
-                            val drawable = parser.getAttributeValue(null, "drawable")
-                            if (!comp.isNullOrBlank() && !drawable.isNullOrBlank()) map[comp] = drawable
-                        }
-                        event = parser.next()
+                    parseAppFilter(parser, map)
+                }
+            } else {
+                runCatching {
+                    res.assets.open("appfilter.xml").use { stream ->
+                        val factory = XmlPullParserFactory.newInstance()
+                        factory.isNamespaceAware = true
+                        val parser = factory.newPullParser()
+                        parser.setInput(stream, "UTF-8")
+                        parseAppFilter(parser, map)
                     }
                 }
             }
+            cachedPackRes = res
             componentMap = map
         } catch (e: Exception) {
             Log.w(TAG, "Failed loading icon pack $packPkg", e)
@@ -79,7 +110,14 @@ object IconPackManager {
         if (packPkg.isBlank()) return null
         ensureLoaded(context, packPkg)
         val res = cachedPackRes ?: return null
-        val drawableName = componentMap["ComponentInfo{${componentName.packageName}/${componentName.className}}"] ?: return null
+        val map = componentMap
+        val pkg = componentName.packageName
+        val cls = componentName.className
+        var drawableName = map["ComponentInfo{$pkg/$cls}"]
+        if (drawableName == null && cls.startsWith("$pkg.")) {
+            drawableName = map["ComponentInfo{$pkg/${cls.substring(pkg.length)}}"]
+        }
+        if (drawableName == null) return null
         val resId = res.getIdentifier(drawableName, "drawable", packPkg)
         return if (resId != 0) runCatching { res.getDrawableForDensity(resId, densityDpi, null) }.getOrNull() else null
     }
