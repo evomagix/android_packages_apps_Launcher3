@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: CustomOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="dv_icon_scale_title">Tamaño de iconos</string>
+    <string name="dv_text_scale_title">Tamaño de etiquetas</string>
+    <string name="dv_drawer_columns_title">Columnas del cajón de apps</string>
+    <string-array name="dv_scale_entries">
+        <item>80%</item>
+        <item>90%</item>
+        <item>100% (predeterminado)</item>
+        <item>110%</item>
+        <item>120%</item>
+        <item>130%</item>
+    </string-array>
+    <string-array name="dv_columns_entries">
+        <item>Predeterminado</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+    </string-array>
+    <string name="pref_swipe_down_notifications_title">Deslizar abajo para notificaciones</string>
+    <string name="pref_swipe_down_notifications_summary">Desliza hacia abajo en cualquier punto de la pantalla de inicio para abrir el panel de notificaciones</string>
+    <string name="pref_drawer_blur_title">Desenfoque en cajón y recientes</string>
+    <string name="pref_drawer_blur_summary">Aplicar desenfoque de fondo en tiempo real detrás del cajón de apps y recientes</string>
+    <string name="pref_recents_meminfo_title">Mostrar uso de RAM en recientes</string>
+    <string name="pref_recents_meminfo_summary">Mostrar la memoria disponible y total en la pantalla de recientes</string>
+    <string name="pref_icon_pack_title">Pack de iconos</string>
+    <string name="pref_icon_pack_default">Predeterminado del sistema</string>
+    <string name="appearance_category_title">Apariencia e iconos</string>
+    <string name="home_gestures_category_title">Pantalla de inicio y gestos</string>
+    <string name="drawer_recents_category_title">Cajón de apps y recientes</string>
+    <string name="privacy_notifications_category_title">Privacidad y notificaciones</string>
+    <string name="trust_apps_manager_summary">Ocultar o proteger aplicaciones con autenticación</string>
+    <string name="recents_meminfo_text">RAM: %1$s libre / %2$s</string>
+</resources>
