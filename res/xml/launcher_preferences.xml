@@ -245,6 +245,18 @@
             android:persistent="true"
             launcher:iconSpaceReserved="true" />
 
+        <Preference
+            android:key="pref_quickspace_weather_settings"
+            android:title="@string/quick_event_weather_settings_title"
+            android:summary="@string/quick_event_weather_settings_summary"
+            android:dependency="pref_quickspace_weather"
+            launcher:iconSpaceReserved="true">
+            <intent
+                android:action="android.intent.action.MAIN"
+                android:targetPackage="org.omnirom.omnijaws"
+                android:targetClass="org.omnirom.omnijaws.SettingsActivity" />
+        </Preference>
+
     </PreferenceCategory>
 
     <!-- Privacy & Notifications -->

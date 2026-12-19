@@ -401,6 +401,11 @@
     <string name="quick_event_weather_snow">Snowy</string>
     <string name="quick_event_weather_wind">Windy</string>
     <string name="quick_event_weather_mist">Misty</string>
+    <string name="quick_event_weather_partly_cloudy">Partly cloudy</string>
+    <string name="quick_event_weather_drizzle">Drizzle</string>
+    <string name="quick_event_weather_sleet">Sleet</string>
+    <string name="quick_event_weather_settings_title">Weather service settings</string>
+    <string name="quick_event_weather_settings_summary">Configure OmniJaws provider, location, units and icons</string>
     <string name="quick_event_weather_city_title">Current location</string>
     <string name="quick_event_weather_city_summary">Display current weather location</string>
     <string name="quick_event_weather_text_title">Current condition</string>

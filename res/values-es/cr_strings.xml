@@ -258,6 +258,11 @@
     <string name="quick_event_weather_snow">Nevado</string>
     <string name="quick_event_weather_wind">Ventoso</string>
     <string name="quick_event_weather_mist">Niebla</string>
+    <string name="quick_event_weather_partly_cloudy">Parcialmente nublado</string>
+    <string name="quick_event_weather_drizzle">Llovizna</string>
+    <string name="quick_event_weather_sleet">Aguanieve</string>
+    <string name="quick_event_weather_settings_title">Ajustes del servicio del tiempo</string>
+    <string name="quick_event_weather_settings_summary">Configura proveedor OmniJaws, ubicación, unidades e iconos</string>
     <string name="quick_event_weather_city_title">Ubicación actual</string>
     <string name="quick_event_weather_city_summary">Mostrar la ciudad del tiempo actual</string>
     <string name="quick_event_weather_text_title">Condición actual</string>

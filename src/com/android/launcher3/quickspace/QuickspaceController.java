@@ -31,7 +31,7 @@ import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.util.MediaSessionManagerHelper;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -113,7 +113,10 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
     }
 
     private void addWeatherProvider() {
-        if (!LauncherPrefs.SHOW_QUICKSPACE_WEATHER.get(mContext)) return;
+        if (!LauncherPrefs.SHOW_QUICKSPACE_WEATHER.get(mContext)) {
+            removeOmniIfRegistered();
+            return;
+        }
         if (mWeatherClient == null) mWeatherClient = OmniJawsClient.get();
         if (!mOmniRegistered) {
             mWeatherClient.addObserver(mContext, this);
@@ -212,14 +215,27 @@ public class QuickspaceController implements OmniJawsClient.OmniJawsObserver,
     }
 
     private Map<String, Integer> initializeConditionMap() {
-        Map<String, Integer> map = new HashMap<>();
-        map.put("clouds", R.string.quick_event_weather_clouds);
-        map.put("rain", R.string.quick_event_weather_rain);
-        map.put("clear", R.string.quick_event_weather_clear);
+        // Ordered from most specific to most general so multi-word conditions match accurately.
+        Map<String, Integer> map = new LinkedHashMap<>();
+        map.put("thunder", R.string.quick_event_weather_storm);
         map.put("storm", R.string.quick_event_weather_storm);
+        map.put("sleet", R.string.quick_event_weather_sleet);
         map.put("snow", R.string.quick_event_weather_snow);
-        map.put("wind", R.string.quick_event_weather_wind);
+        map.put("flurr", R.string.quick_event_weather_snow);
+        map.put("drizzle", R.string.quick_event_weather_drizzle);
+        map.put("shower", R.string.quick_event_weather_rain);
+        map.put("rain", R.string.quick_event_weather_rain);
+        map.put("partly", R.string.quick_event_weather_partly_cloudy);
+        map.put("overcast", R.string.quick_event_weather_clouds);
+        map.put("cloud", R.string.quick_event_weather_clouds);
+        map.put("fog", R.string.quick_event_weather_mist);
+        map.put("haze", R.string.quick_event_weather_mist);
         map.put("mist", R.string.quick_event_weather_mist);
+        map.put("wind", R.string.quick_event_weather_wind);
+        map.put("breez", R.string.quick_event_weather_wind);
+        map.put("clear", R.string.quick_event_weather_clear);
+        map.put("fair", R.string.quick_event_weather_clear);
+        map.put("sun", R.string.quick_event_weather_clear);
         return map;
     }
 

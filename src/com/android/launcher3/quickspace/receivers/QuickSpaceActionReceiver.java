@@ -62,8 +62,7 @@ public class QuickSpaceActionReceiver {
     }
 
     private static void openOmniJawsWeather(View view) {
-        Intent i = new Intent();
-        i.setClassName("org.omnirom.omnijaws", "org.omnirom.omnijaws.WeatherActivity");
+        Intent i = OmniJawsClient.get().getWeatherActivityIntent(view.getContext());
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         try {
             launcherFrom(view).startActivitySafely(view, i, null);
