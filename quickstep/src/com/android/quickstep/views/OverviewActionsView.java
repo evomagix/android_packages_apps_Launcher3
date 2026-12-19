@@ -219,7 +219,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
         mMemInfoView = findViewById(R.id.recents_meminfo);
-        updateMemInfo();
+        if (mMemInfoView != null) {
+            mMemInfoView.setVisibility(View.GONE);
+        }
     }
 
     /**
@@ -267,6 +269,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         boolean isHidden = mHiddenFlags != 0;
         mAlphaProperties[INDEX_HIDDEN_FLAGS_ALPHA].updateValue(isHidden ? 0 : 1);
+        if (mMemInfoView != null) {
+            if (isHidden) {
+                mMemInfoView.setVisibility(View.GONE);
+            } else {
+                updateMemInfo();
+            }
+        }
     }
 
     /**
@@ -443,7 +452,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     
     private void updateMemInfo() {
         if (mMemInfoView == null) return;
-        if (!LauncherPrefs.RECENTS_MEMINFO.get(getContext())) {
+        if (mHiddenFlags != 0 || !LauncherPrefs.RECENTS_MEMINFO.get(getContext())) {
             mMemInfoView.setVisibility(View.GONE);
             return;
         }

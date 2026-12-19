@@ -270,7 +270,7 @@ public class SettingsActivity extends FragmentActivity
                 lp.setEntries(entries);
                 lp.setEntryValues(values);
                 lp.setOnPreferenceChangeListener((pref, newVal) -> {
-                    MAIN_EXECUTOR.post(() -> LauncherAppState.getInstance(requireContext()).getModel().forceReload());
+                    MAIN_EXECUTOR.post(() -> LauncherAppState.getInstance(requireContext()).getModel().forceReload("IconPackChange"));
                     return true;
                 });
             }

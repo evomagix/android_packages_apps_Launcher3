@@ -82,12 +82,18 @@ public class LauncherIconProvider extends IconProvider {
     }
 
     @Override
-    public Drawable getIcon(ComponentInfo info, ApplicationInfo appInfo, int iconDpi) {
+    public Drawable getIcon(ComponentInfo info) {
+        return getIcon(info, mContext.getResources().getDisplayMetrics().densityDpi);
+    }
+
+    @Override
+    public Drawable getIcon(ComponentInfo info, int iconDpi) {
         if (info != null) {
-            Drawable packIcon = IconPackManager.getIconForComponent(mContext, new ComponentName(info.packageName, info.name), iconDpi);
+            Drawable packIcon = IconPackManager.getIconForComponent(
+                    mContext, new ComponentName(info.packageName, info.name), iconDpi);
             if (packIcon != null) return packIcon;
         }
-        return super.getIcon(info, appInfo, iconDpi);
+        return super.getIcon(info, iconDpi);
     }
 
     private Map<String, ThemeData> getThemedIconMap() {
