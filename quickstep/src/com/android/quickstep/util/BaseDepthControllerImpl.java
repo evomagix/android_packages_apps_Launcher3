@@ -32,6 +32,7 @@ import androidx.annotation.Nullable;
 
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.Flags;
+import com.android.launcher3.LauncherPrefChangeListener;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -127,6 +128,9 @@ public class BaseDepthControllerImpl<
 
     protected boolean mWaitingOnSurfaceValidity;
 
+    private boolean mDrawerBlurEnabled;
+    private float mBlurScale;
+
     private SurfaceControl mBlurSurface = null;
     /**
      * Info for early wakeup requests to SurfaceFlinger.
@@ -166,6 +170,27 @@ public class BaseDepthControllerImpl<
             applyDepthAndBlur();
             return null;
         }));
+
+        LauncherPrefs launcherPrefs = LauncherPrefs.get(mContainer);
+        updateBlurPrefs();
+        LauncherPrefChangeListener blurPrefListener = key -> {
+            if (LauncherPrefs.DRAWER_BLUR.getSharedPrefKey().equals(key)
+                    || LauncherPrefs.BLUR_DEPTH.getSharedPrefKey().equals(key)) {
+                updateBlurPrefs();
+                applyDepthAndBlur();
+            }
+        };
+        launcherPrefs.addListener(blurPrefListener,
+                LauncherPrefs.DRAWER_BLUR, LauncherPrefs.BLUR_DEPTH);
+        mContainer.closeOnDestroy(() -> launcherPrefs.removeListener(
+                blurPrefListener, LauncherPrefs.DRAWER_BLUR, LauncherPrefs.BLUR_DEPTH));
+    }
+
+    private void updateBlurPrefs() {
+        mDrawerBlurEnabled = LauncherPrefs.DRAWER_BLUR.get(mContainer);
+        mBlurScale = mDrawerBlurEnabled
+                ? Math.max(0f, Math.min(2f, LauncherPrefs.BLUR_DEPTH.get(mContainer) / 50f))
+                : 0f;
     }
 
     @Override
@@ -258,9 +283,7 @@ public class BaseDepthControllerImpl<
         SurfaceControl blurSurface = mBlurSurface != null ? mBlurSurface : mBaseSurface;
 
         int previousBlur = mCurrentBlur;
-        float blurScale = LauncherPrefs.DRAWER_BLUR.get(mContainer)
-                ? Math.max(0f, Math.min(2f, LauncherPrefs.BLUR_DEPTH.get(mContainer) / 50f)) : 0f;
-        int newBlur = shouldBlur() ? (int) (blurAmount * mMaxBlurRadius * blurScale) : 0;
+        int newBlur = shouldBlur() ? (int) (blurAmount * mMaxBlurRadius * mBlurScale) : 0;
         int delta = Math.abs(newBlur - previousBlur);
         if (skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0 && previousBlur != 0
                 && blurAmount != 1f) {

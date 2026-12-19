@@ -30,6 +30,7 @@ import androidx.annotation.Px;
 import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.Insettable;
+import com.android.launcher3.LauncherPrefChangeListener;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.util.SystemUiController;
 
@@ -48,10 +49,38 @@ public class ScrimView extends View implements Insettable {
     private boolean mIsVisible = true;
     private boolean mLastDispatchedOpaqueness;
     private float mHeaderScale = 1f;
+    private boolean mDrawerBlurEnabled;
+    private final LauncherPrefChangeListener mBlurPrefListener = key -> {
+        if (LauncherPrefs.DRAWER_BLUR.getSharedPrefKey().equals(key)) {
+            mDrawerBlurEnabled = LauncherPrefs.DRAWER_BLUR.get(getContext());
+        }
+    };
 
     public ScrimView(Context context, AttributeSet attrs) {
         super(context, attrs);
         setFocusable(false);
+        if (!isInEditMode()) {
+            mDrawerBlurEnabled = LauncherPrefs.DRAWER_BLUR.get(context);
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!isInEditMode()) {
+            mDrawerBlurEnabled = LauncherPrefs.DRAWER_BLUR.get(getContext());
+            LauncherPrefs.get(getContext()).addListener(
+                    mBlurPrefListener, LauncherPrefs.DRAWER_BLUR);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (!isInEditMode()) {
+            LauncherPrefs.get(getContext()).removeListener(
+                    mBlurPrefListener, LauncherPrefs.DRAWER_BLUR);
+        }
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -71,8 +100,7 @@ public class ScrimView extends View implements Insettable {
 
     @Override
     public void setBackgroundColor(int color) {
-        if (color != Color.TRANSPARENT && Color.alpha(color) == 255
-                && LauncherPrefs.DRAWER_BLUR.get(getContext())) {
+        if (color != Color.TRANSPARENT && Color.alpha(color) == 255 && mDrawerBlurEnabled) {
             color = ColorUtils.setAlphaComponent(color, 210);
         }
         mBackgroundColor = color;
