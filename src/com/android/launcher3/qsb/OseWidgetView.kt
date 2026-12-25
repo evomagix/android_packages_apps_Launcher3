@@ -23,10 +23,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Process.myUserHandle
 import android.util.AttributeSet
 import android.util.Log
+import android.util.SparseIntArray
 import android.view.View
+import android.view.ViewGroup
 import android.widget.RemoteViews
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -80,12 +89,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     @VisibleForTesting
     fun attachedToWindow() {
         closeActions.executeAllAndClear()
+        applyThemedIconColorMatch()
 
         // We use INVALID_APPWIDGET_ID because appWidgetId is not tracked in OseWidgetView. Instead
         // it is managed by OseWidgetManager and QsbAppWidgetHost.
         closeActions.add(
             oseWidgetManager.providerInfo.forEach(activityContext.uiExecutor) {
                 setAppWidget(INVALID_APPWIDGET_ID, it)
+                applyThemedIconColorMatch()
                 // We will get valid updateAppWidget remoteview call from OseWidgetManager again.
                 // This is only for resetting the remoteviews using a broken remote view.
                 updateAppWidget(RemoteViews(context.packageName, 0))
@@ -95,10 +106,129 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         )
         closeActions.add(
             oseWidgetManager.views.forEach(activityContext.uiExecutor) {
+                applyThemedIconColorMatch()
                 updateAppWidget(it)
+                post { harmonizePillBackground() }
                 Log.i(TAG, "updateAppWidget view=$it")
             }::close
         )
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyThemedIconColorMatch()
+        post { harmonizePillBackground() }
+    }
+
+    /**
+     * Remaps RemoteViews surface tokens so the home QSB pill matches the exact
+     * Material You themed icon background (system_surface_container_highest_light/dark)
+     * in both light and dark modes.
+     */
+    private fun applyThemedIconColorMatch() {
+        val lightBg = context.getColor(android.R.color.system_surface_container_highest_light)
+        val darkBg = context.getColor(android.R.color.system_surface_container_highest_dark)
+        val colors = SparseIntArray(18).apply {
+            put(android.R.color.system_surface_container_dark, darkBg)
+            put(android.R.color.system_surface_container_high_dark, darkBg)
+            put(android.R.color.system_surface_container_low_dark, darkBg)
+            put(android.R.color.system_surface_container_lowest_dark, darkBg)
+            put(android.R.color.system_surface_dark, darkBg)
+            put(android.R.color.system_neutral1_800, darkBg)
+            put(android.R.color.system_neutral2_800, darkBg)
+            put(android.R.color.system_neutral1_900, darkBg)
+            put(android.R.color.system_neutral2_900, darkBg)
+
+            put(android.R.color.system_surface_container_light, lightBg)
+            put(android.R.color.system_surface_container_high_light, lightBg)
+            put(android.R.color.system_surface_container_low_light, lightBg)
+            put(android.R.color.system_surface_container_lowest_light, lightBg)
+            put(android.R.color.system_surface_light, lightBg)
+            put(android.R.color.system_neutral1_100, lightBg)
+            put(android.R.color.system_neutral2_100, lightBg)
+            put(android.R.color.system_neutral1_50, lightBg)
+            put(android.R.color.system_neutral2_50, lightBg)
+        }
+        setColorResources(colors)
+    }
+
+    /**
+     * Fallback pill tint in case the QSB RemoteViews draws its pill container with
+     * an app-bundled drawable instead of an Android system surface token.
+     */
+    private fun harmonizePillBackground() {
+        val isDark =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val targetBg =
+            context.getColor(
+                if (isDark) android.R.color.system_surface_container_highest_dark
+                else android.R.color.system_surface_container_highest_light
+            )
+        recolorOuterPill(this, targetBg, depth = 0)
+    }
+
+    private fun recolorOuterPill(view: View, targetBg: Int, depth: Int): Boolean {
+        if (depth > 3) return false
+        if (depth > 0 && view is ViewGroup && view.background != null) {
+            if (applyPillColorToDrawable(view.background, targetBg)) {
+                return true
+            }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val child = view.getChildAt(i)
+                if (child is ViewGroup && recolorOuterPill(child, targetBg, depth + 1)) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private fun applyPillColorToDrawable(drawable: Drawable, color: Int): Boolean {
+        val d = drawable.mutate()
+        return when (d) {
+            is GradientDrawable -> {
+                d.setColor(color)
+                true
+            }
+            is ColorDrawable -> {
+                d.color = color
+                true
+            }
+            is InsetDrawable -> {
+                val inner = d.drawable ?: return false
+                applyPillColorToDrawable(inner, color)
+            }
+            is RippleDrawable -> {
+                var applied = false
+                for (i in 0 until d.numberOfLayers) {
+                    if (d.getId(i) != android.R.id.mask) {
+                        val layer = d.getDrawable(i) ?: continue
+                        if (applyPillColorToDrawable(layer, color)) {
+                            applied = true
+                        }
+                    }
+                }
+                applied
+            }
+            is LayerDrawable -> {
+                var applied = false
+                for (i in 0 until d.numberOfLayers) {
+                    val layer = d.getDrawable(i) ?: continue
+                    if (applyPillColorToDrawable(layer, color)) {
+                        applied = true
+                        break
+                    }
+                }
+                applied
+            }
+            else -> {
+                d.setTint(color)
+                true
+            }
+        }
     }
 
     override fun onDetachedFromWindow() {
