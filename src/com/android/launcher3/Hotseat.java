@@ -25,7 +25,16 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.database.ContentObserver;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -328,6 +337,81 @@ public class Hotseat extends CellLayout implements Insettable {
         }
         // Always let touch follow through to Workspace.
         return false;
+    }
+
+    // iOS-like frosted glass pill drawn behind the dock icons (configurable via Custom Settings).
+    private static final String KEY_GLASS_DOCK = "launcher_glass_dock_enabled";
+    private final Paint mDockGlassFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mDockGlassRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mDockGlassBounds = new RectF();
+    private boolean mGlassDockEnabled = true;
+    private ContentObserver mGlassDockObserver;
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mGlassDockEnabled = Settings.System.getInt(
+                getContext().getContentResolver(), KEY_GLASS_DOCK, 1) == 1;
+        if (mGlassDockObserver == null) {
+            mGlassDockObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    mGlassDockEnabled = Settings.System.getInt(
+                            getContext().getContentResolver(), KEY_GLASS_DOCK, 1) == 1;
+                    invalidate();
+                }
+            };
+            getContext().getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor(KEY_GLASS_DOCK), false, mGlassDockObserver);
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (mGlassDockObserver != null) {
+            getContext().getContentResolver().unregisterContentObserver(mGlassDockObserver);
+            mGlassDockObserver = null;
+        }
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        if (mGlassDockEnabled) {
+            drawDockGlass(canvas);
+        }
+        super.dispatchDraw(canvas);
+    }
+
+    private void drawDockGlass(Canvas canvas) {
+        ShortcutAndWidgetContainer icons = getShortcutsAndWidgets();
+        if (mHasVerticalHotseat || icons == null || icons.getChildCount() == 0
+                || icons.getWidth() == 0) {
+            return;
+        }
+        float alpha = icons.getAlpha();
+        if (alpha <= 0f) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float padX = 10 * density;
+        float padY = 4 * density;
+        float radius = 30 * density;
+        mDockGlassBounds.set(
+                icons.getLeft() + icons.getTranslationX() - padX,
+                icons.getTop() + icons.getTranslationY() - padY,
+                icons.getRight() + icons.getTranslationX() + padX,
+                icons.getBottom() + icons.getTranslationY() + padY);
+        // A soft white tint that is lighter at the top, like glass catching the light.
+        mDockGlassFill.setShader(new LinearGradient(0, mDockGlassBounds.top, 0,
+                mDockGlassBounds.bottom, 0x4DFFFFFF, 0x2EFFFFFF, Shader.TileMode.CLAMP));
+        mDockGlassFill.setAlpha(Math.round(255 * alpha));
+        canvas.drawRoundRect(mDockGlassBounds, radius, radius, mDockGlassFill);
+        mDockGlassRim.setStyle(Paint.Style.STROKE);
+        mDockGlassRim.setStrokeWidth(density);
+        mDockGlassRim.setColor(0x66FFFFFF);
+        mDockGlassRim.setAlpha(Math.round(0x66 * alpha));
+        canvas.drawRoundRect(mDockGlassBounds, radius, radius, mDockGlassRim);
     }
 
     @Override
