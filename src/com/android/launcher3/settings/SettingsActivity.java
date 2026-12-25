@@ -434,6 +434,12 @@ public class SettingsActivity extends FragmentActivity
                 case KEY_SUGGESTIONS:
                     return launcherApps != null &&
                             launcherApps.isPackageEnabled(SUGGESTIONS_PACKAGE, myUserHandle());
+                case "pref_pinned_apps_manage":
+                    preference.setOnPreferenceClickListener(p -> {
+                        startActivity(new Intent(getActivity(), PinnedAppsSettings.class));
+                        return true;
+                    });
+                    return true;
                 case KEY_TRUST_APPS:
                     preference.setOnPreferenceClickListener(p -> {
                         LineageUtils.showLockScreen(getActivity(),

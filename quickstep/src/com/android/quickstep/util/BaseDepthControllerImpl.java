@@ -175,15 +175,27 @@ public class BaseDepthControllerImpl<
         updateBlurPrefs();
         LauncherPrefChangeListener blurPrefListener = key -> {
             if (LauncherPrefs.DRAWER_BLUR.getSharedPrefKey().equals(key)
-                    || LauncherPrefs.BLUR_DEPTH.getSharedPrefKey().equals(key)) {
+                    || LauncherPrefs.BLUR_DEPTH.getSharedPrefKey().equals(key)
+                    || LauncherPrefs.APP_DRAWER_OPACITY.getSharedPrefKey().equals(key)
+                    || LauncherPrefs.RECENTS_OPACITY.getSharedPrefKey().equals(key)) {
                 updateBlurPrefs();
                 applyDepthAndBlur();
             }
         };
         launcherPrefs.addListener(blurPrefListener,
-                LauncherPrefs.DRAWER_BLUR, LauncherPrefs.BLUR_DEPTH);
+                LauncherPrefs.DRAWER_BLUR, LauncherPrefs.BLUR_DEPTH,
+                LauncherPrefs.APP_DRAWER_OPACITY, LauncherPrefs.RECENTS_OPACITY);
         mContainer.closeOnDestroy(() -> launcherPrefs.removeListener(
-                blurPrefListener, LauncherPrefs.DRAWER_BLUR, LauncherPrefs.BLUR_DEPTH));
+                blurPrefListener, LauncherPrefs.DRAWER_BLUR, LauncherPrefs.BLUR_DEPTH,
+                LauncherPrefs.APP_DRAWER_OPACITY, LauncherPrefs.RECENTS_OPACITY));
+    }
+
+    public static float getBlurScaleForOpacity(int opacity) {
+        return Math.max(0f, Math.min(1f, opacity / 20f));
+    }
+
+    protected float getOpacityBlurScale() {
+        return 1f;
     }
 
     private void updateBlurPrefs() {
@@ -283,7 +295,9 @@ public class BaseDepthControllerImpl<
         SurfaceControl blurSurface = mBlurSurface != null ? mBlurSurface : mBaseSurface;
 
         int previousBlur = mCurrentBlur;
-        int newBlur = shouldBlur() ? (int) (blurAmount * mMaxBlurRadius * mBlurScale) : 0;
+        int newBlur = shouldBlur()
+                ? (int) (blurAmount * mMaxBlurRadius * mBlurScale * getOpacityBlurScale())
+                : 0;
         int delta = Math.abs(newBlur - previousBlur);
         if (skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0 && previousBlur != 0
                 && blurAmount != 1f) {

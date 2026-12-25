@@ -37,6 +37,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.FloatingHeaderRow;
 import com.android.launcher3.allapps.FloatingHeaderView;
+import com.android.launcher3.allapps.PinnedAppsRowView;
 import com.android.launcher3.util.Themes;
 
 /**
@@ -132,17 +133,22 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
         } else {
             // Check how many sections above me.
             int sectionCount = 0;
+            boolean hasPinnedAbove = false;
             for (FloatingHeaderRow row : mRows) {
                 if (row == this) {
                     break;
                 } else if (row.shouldDraw()) {
-                    sectionCount++;
+                    if (row instanceof PinnedAppsRowView) {
+                        hasPinnedAbove = true;
+                    } else {
+                        sectionCount++;
+                    }
                 }
             }
 
             if (mShowAllAppsLabel && sectionCount > 0) {
                 dividerType = DividerType.ALL_APPS_LABEL;
-            } else if (sectionCount == 1) {
+            } else if (sectionCount == 1 && !hasPinnedAbove) {
                 dividerType = DividerType.LINE;
             } else {
                 dividerType = DividerType.NONE;

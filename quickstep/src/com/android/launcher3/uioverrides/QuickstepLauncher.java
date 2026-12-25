@@ -558,6 +558,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         } else if (Utilities.isWorkspaceEditAllowed(this) && isPinnable
                 && (container == CONTAINER_ALL_APPS
                 || container == CONTAINER_ALL_APPS_PREDICTION)) {
+            shortcuts.add(SystemShortcut.PIN_TO_DRAWER);
             shortcuts.add(ADD_TO_HOME_SCREEN);
         }
         shortcuts.add(DONT_SUGGEST_APP);

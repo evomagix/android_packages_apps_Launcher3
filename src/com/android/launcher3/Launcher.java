@@ -2831,7 +2831,8 @@ public class Launcher extends StatefulActivity<LauncherState>
             boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
                     && (info.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0;
             if (isPinnable) {
-                return Stream.of(APP_INFO, SystemShortcut.APP_LOCK, WIDGETS, INSTALL, ADD_TO_HOME_SCREEN);
+                return Stream.of(APP_INFO, SystemShortcut.APP_LOCK, SystemShortcut.PIN_TO_DRAWER,
+                        WIDGETS, INSTALL, ADD_TO_HOME_SCREEN);
             } else {
                 return Stream.of(APP_INFO, SystemShortcut.APP_LOCK, WIDGETS, INSTALL);
             }

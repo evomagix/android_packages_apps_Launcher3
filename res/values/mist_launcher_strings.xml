@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pinned Apps in App Drawer -->
+    <string name="title_pinned_apps">Pinned apps</string>
+    <string name="pin_to_drawer">Pin to drawer</string>
+    <string name="unpin_from_drawer">Unpin from drawer</string>
+    <string name="pinned_apps_settings_summary">Reorder or unpin apps in the drawer</string>
+    <string name="pinned_apps_settings_empty">Long-press an app in the drawer and tap Pin to drawer to add it here.</string>
+    <string name="pinned_apps_settings_hint">Drag the handle to change the order of pinned apps.</string>
+    <string name="pinned_apps_settings_hint_limit">Apps that don\'t fit in the pinned rows stay in the A-Z list. Move an app higher here to show it in the pinned rows.</string>
+    <string name="pinned_apps_move_up">Move up</string>
+    <string name="pinned_apps_move_down">Move down</string>
+    <string name="pinned_apps_unpin_description">Unpin %1$s</string>
+    <string name="pinned_apps_rows_title">Pinned apps layout</string>
+    <string-array name="pinned_apps_rows_entries">
+        <item>Show all</item>
+        <item>One row, swipe sideways</item>
+        <item>One row</item>
+        <item>Two rows</item>
+    </string-array>
+    <string-array name="pinned_apps_rows_values" translatable="false">
+        <item>all</item>
+        <item>swipe</item>
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+
+    <!-- App Drawer Card Layout, Opacity & Blur -->
+    <string name="drawer_card_style_title">Card layout</string>
+    <string name="drawer_card_style_summary">Show pinned apps and the app list on separate background panels</string>
+    <string name="app_drawer_opacity_title">App drawer opacity</string>
+    <string name="recents_opacity_title">Recents opacity</string>
+    <string name="background_blur_title">Background blur depth</string>
+    <string name="background_blur_summary">Adjust blur intensity for recents and app drawer</string>
+</resources>

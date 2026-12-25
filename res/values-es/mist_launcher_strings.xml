@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Apps fijadas en el cajón -->
+    <string name="title_pinned_apps">Apps fijadas</string>
+    <string name="pin_to_drawer">Fijar en el cajón</string>
+    <string name="unpin_from_drawer">Desfijar del cajón</string>
+    <string name="pinned_apps_settings_summary">Reordena o desfija apps del cajón</string>
+    <string name="pinned_apps_settings_empty">Mantén pulsada una app en el cajón y toca Fijar en el cajón para añadirla aquí.</string>
+    <string name="pinned_apps_settings_hint">Arrastra el controlador para cambiar el orden de las apps fijadas.</string>
+    <string name="pinned_apps_settings_hint_limit">Las apps que no caben en las filas fijadas siguen en la lista A-Z. Sube una app aquí para mostrarla en las filas fijadas.</string>
+    <string name="pinned_apps_move_up">Subir</string>
+    <string name="pinned_apps_move_down">Bajar</string>
+    <string name="pinned_apps_unpin_description">Desfijar %1$s</string>
+    <string name="pinned_apps_rows_title">Diseño de apps fijadas</string>
+    <string-array name="pinned_apps_rows_entries">
+        <item>Mostrar todas</item>
+        <item>Una fila, deslizar lateralmente</item>
+        <item>Una fila</item>
+        <item>Dos filas</item>
+    </string-array>
+
+    <!-- Modo tarjetas, opacidad y desenfoque -->
+    <string name="drawer_card_style_title">Modo tarjetas en cajón</string>
+    <string name="drawer_card_style_summary">Muestra las apps fijadas y la lista de aplicaciones en paneles separados</string>
+    <string name="app_drawer_opacity_title">Opacidad del cajón</string>
+    <string name="recents_opacity_title">Opacidad de Recientes</string>
+    <string name="background_blur_title">Intensidad del desenfoque</string>
+    <string name="background_blur_summary">Ajusta el radio de blur en Recientes y cajón de aplicaciones</string>
+</resources>

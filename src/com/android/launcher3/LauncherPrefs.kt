@@ -272,6 +272,12 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val SLEEP_GESTURE = backedUpItem("pref_sleep_gesture", false)
         @JvmField val SWIPE_DOWN_NOTIFICATIONS = backedUpItem("pref_swipe_down_notifications", true)
         @JvmField val DRAWER_BLUR = backedUpItem("pref_drawer_blur", true)
+        @JvmField val APP_DRAWER_OPACITY = backedUpItem("pref_app_drawer_opacity", 60)
+        @JvmField val RECENTS_OPACITY = backedUpItem("pref_recents_opacity", 40)
+        @JvmField val DRAWER_CARD_STYLE = backedUpItem("pref_drawer_card_style", false)
+        @JvmField val PINNED_APPS = backedUpItem("pref_all_apps_pinned_apps", emptySet<String>())
+        @JvmField val PINNED_APPS_ORDER = backedUpItem("pref_all_apps_pinned_apps_order", "")
+        @JvmField val PINNED_APPS_ROWS = backedUpItem("pref_all_apps_pinned_apps_rows", "all")
         @JvmField val ICON_PACK = backedUpItem("pref_icon_pack", "")
         @JvmField val WORKSPACE_LOCK = backedUpItem("pref_workspace_lock", false)
         @JvmField

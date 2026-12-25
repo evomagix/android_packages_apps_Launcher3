@@ -161,12 +161,65 @@
             android:persistent="true" />
 
         <SwitchPreferenceCompat
+            android:key="pref_drawer_card_style"
+            android:icon="@drawable/ic_settings_drawer"
+            android:title="@string/drawer_card_style_title"
+            android:summary="@string/drawer_card_style_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <ListPreference
+            android:key="pref_all_apps_pinned_apps_rows"
+            android:icon="@drawable/ic_settings_drawer"
+            android:title="@string/pinned_apps_rows_title"
+            android:entries="@array/pinned_apps_rows_entries"
+            android:entryValues="@array/pinned_apps_rows_values"
+            android:defaultValue="all"
+            android:persistent="true"
+            launcher:useSimpleSummaryProvider="true" />
+
+        <Preference
+            android:key="pref_pinned_apps_manage"
+            android:icon="@drawable/ic_settings_drawer"
+            android:title="@string/title_pinned_apps"
+            android:summary="@string/pinned_apps_settings_summary" />
+
+        <SeekBarPreference
+            android:key="pref_app_drawer_opacity"
+            android:icon="@drawable/ic_settings_blur"
+            android:title="@string/app_drawer_opacity_title"
+            android:max="100"
+            android:defaultValue="60"
+            android:persistent="true"
+            launcher:showSeekBarValue="true" />
+
+        <SeekBarPreference
+            android:key="pref_recents_opacity"
+            android:icon="@drawable/ic_settings_blur"
+            android:title="@string/recents_opacity_title"
+            android:max="100"
+            android:defaultValue="40"
+            android:persistent="true"
+            launcher:showSeekBarValue="true" />
+
+        <SwitchPreferenceCompat
             android:key="pref_drawer_blur"
             android:icon="@drawable/ic_settings_blur"
             android:title="@string/pref_drawer_blur_title"
             android:summary="@string/pref_drawer_blur_summary"
             android:defaultValue="true"
             android:persistent="true" />
+
+        <SeekBarPreference
+            android:key="pref_blur_depth"
+            android:icon="@drawable/ic_settings_blur"
+            android:title="@string/background_blur_title"
+            android:summary="@string/background_blur_summary"
+            android:dependency="pref_drawer_blur"
+            android:max="100"
+            android:defaultValue="50"
+            android:persistent="true"
+            launcher:showSeekBarValue="true" />
 
         <SwitchPreferenceCompat
             android:key="pref_recents_meminfo"
