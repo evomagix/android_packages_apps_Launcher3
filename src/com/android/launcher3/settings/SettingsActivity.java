@@ -32,8 +32,13 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.res.Configuration;
-import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
@@ -42,15 +47,11 @@ import android.text.TextUtils;
 import android.view.MenuItem;
 import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import kotlin.Pair;
@@ -76,13 +77,14 @@ import com.android.launcher3.lineage.LineageUtils;
 import com.android.launcher3.lineage.trust.TrustAppsActivity;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.SettingsCache;
+import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
-import com.android.settingslib.widget.SettingsThemeHelper;
+import com.android.settingslib.widget.SliderPreference;
 
 /**
  * Settings activity for Launcher.
  */
-public class SettingsActivity extends FragmentActivity
+public class SettingsActivity extends CollapsingToolbarBaseActivity
         implements OnPreferenceStartFragmentCallback, OnPreferenceStartScreenCallback {
 
     @VisibleForTesting
@@ -114,22 +116,8 @@ public class SettingsActivity extends FragmentActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.settings_activity);
-
-        setActionBar(findViewById(R.id.action_bar));
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-
-        View rootView = findViewById(R.id.content_parent);
-        ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, windowInsets) -> {
-            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-            return WindowInsetsCompat.CONSUMED;
-        });
 
         Intent intent = getIntent();
-        if (getActionBar() != null) {
-            getActionBar().setDisplayHomeAsUpEnabled(true);
-        }
 
         boolean isNight = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -138,7 +126,14 @@ public class SettingsActivity extends FragmentActivity
                 || Settings.Secure.getIntForUser(
                 getContentResolver(), "custom_amoled_black", 0, UserHandle.USER_CURRENT) == 1)) {
             getWindow().getDecorView().setBackgroundColor(Color.BLACK);
-            rootView.setBackgroundColor(Color.BLACK);
+            View contentParent = findViewById(
+                    com.android.settingslib.collapsingtoolbar.R.id.content_parent);
+            if (contentParent != null) {
+                contentParent.setBackgroundColor(Color.BLACK);
+            }
+            if (getAppBarLayout() != null) {
+                getAppBarLayout().setBackgroundColor(Color.BLACK);
+            }
         }
 
         if (savedInstanceState == null) {
@@ -160,8 +155,10 @@ public class SettingsActivity extends FragmentActivity
             final Fragment f = fm.getFragmentFactory().instantiate(getClassLoader(),
                     getString(R.string.settings_fragment_name));
             f.setArguments(args);
-            // Display the fragment as the main content.
-            fm.beginTransaction().replace(R.id.content_frame, f).commit();
+            // Display the fragment inside CollapsingToolbarBaseActivity's Expressive frame.
+            fm.beginTransaction()
+                    .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame, f)
+                    .commit();
         }
     }
 
@@ -199,21 +196,84 @@ public class SettingsActivity extends FragmentActivity
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            onBackPressed();
+            getOnBackPressedDispatcher().onBackPressed();
             return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
-    @Override
-    public Resources.Theme getTheme() {
-        Resources.Theme theme = super.getTheme();
-        if (SettingsThemeHelper.isExpressiveTheme(this)) {
-            theme.applyStyle(
-                    com.android.settingslib.widget.theme.R.style.Theme_SubSettingsBase_Expressive,
-                    true);
+    /**
+     * Tonal circular Material 3 Expressive icon badge matching CustomOS settings.
+     */
+    private static final class TonalBadgeDrawable extends Drawable {
+        private final Drawable mInner;
+        private final Paint mBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int mSizePx;
+        private final int mIconSizePx;
+
+        TonalBadgeDrawable(Context context, Drawable inner) {
+            final float density = context.getResources().getDisplayMetrics().density;
+            mSizePx = Math.round(36f * density);
+            mIconSizePx = Math.round(18f * density);
+            mInner = inner.mutate();
+
+            final boolean isNight = (context.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            int bgColor;
+            int fgColor;
+            try {
+                bgColor = context.getColor(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_materialColorPrimaryContainer);
+                fgColor = context.getColor(
+                        com.android.settingslib.widget.theme.R.color
+                                .settingslib_materialColorOnPrimaryContainer);
+            } catch (Exception e) {
+                bgColor = isNight ? 0xFF2B3548 : 0xFFE3ECFF;
+                fgColor = isNight ? 0xFFD6E3FF : 0xFF1A2E54;
+            }
+            mBgPaint.setColor(bgColor);
+            mInner.setTint(fgColor);
         }
-        return theme;
+
+        @Override
+        public int getIntrinsicWidth() {
+            return mSizePx;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return mSizePx;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect b = getBounds();
+            float cx = b.exactCenterX();
+            float cy = b.exactCenterY();
+            float radius = Math.min(b.width(), b.height()) * 0.5f;
+            canvas.drawCircle(cx, cy, radius, mBgPaint);
+            int half = mIconSizePx / 2;
+            mInner.setBounds(Math.round(cx - half), Math.round(cy - half),
+                    Math.round(cx + half), Math.round(cy + half));
+            mInner.draw(canvas);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mBgPaint.setAlpha(alpha);
+            mInner.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            mInner.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /**
@@ -264,6 +324,7 @@ public class SettingsActivity extends FragmentActivity
 
             PreferenceScreen screen = getPreferenceScreen();
             initPreferenceGroup(screen);
+            styleExpressivePreferences(screen);
 
             Preference iconPackPref = findPreference("pref_icon_pack");
             if (iconPackPref instanceof ListPreference lp) {
@@ -325,6 +386,29 @@ public class SettingsActivity extends FragmentActivity
                     if (subGroup.getPreferenceCount() == 0) {
                         group.removePreference(subGroup);
                     }
+                }
+            }
+        }
+
+        private void styleExpressivePreferences(PreferenceGroup group) {
+            final Context ctx = getContext();
+            if (ctx == null) return;
+            for (int i = 0; i < group.getPreferenceCount(); i++) {
+                Preference pref = group.getPreference(i);
+                if (pref instanceof PreferenceGroup subGroup
+                        && !(pref instanceof PreferenceScreen)) {
+                    styleExpressivePreferences(subGroup);
+                    continue;
+                }
+                Drawable icon = pref.getIcon();
+                if (icon != null && !(icon instanceof TonalBadgeDrawable)) {
+                    pref.setIcon(new TonalBadgeDrawable(ctx, icon));
+                }
+                if (pref instanceof SliderPreference sp) {
+                    sp.setUpdatesContinuously(true);
+                    sp.setShowSliderValue(true);
+                    sp.setHapticFeedbackMode(SliderPreference.HAPTIC_FEEDBACK_MODE_ON_ENDS);
+                    sp.setLabelFormater(value -> Math.round(value) + "%");
                 }
             }
         }

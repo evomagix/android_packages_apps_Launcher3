@@ -184,23 +184,25 @@
             android:title="@string/title_pinned_apps"
             android:summary="@string/pinned_apps_settings_summary" />
 
-        <SeekBarPreference
+        <com.android.settingslib.widget.SliderPreference
             android:key="pref_app_drawer_opacity"
             android:icon="@drawable/ic_settings_blur"
             android:title="@string/app_drawer_opacity_title"
             android:max="100"
             android:defaultValue="60"
             android:persistent="true"
-            launcher:showSeekBarValue="true" />
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
 
-        <SeekBarPreference
+        <com.android.settingslib.widget.SliderPreference
             android:key="pref_recents_opacity"
             android:icon="@drawable/ic_settings_blur"
             android:title="@string/recents_opacity_title"
             android:max="100"
             android:defaultValue="40"
             android:persistent="true"
-            launcher:showSeekBarValue="true" />
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
 
         <SwitchPreferenceCompat
             android:key="pref_drawer_blur"
@@ -210,7 +212,7 @@
             android:defaultValue="true"
             android:persistent="true" />
 
-        <SeekBarPreference
+        <com.android.settingslib.widget.SliderPreference
             android:key="pref_blur_depth"
             android:icon="@drawable/ic_settings_blur"
             android:title="@string/background_blur_title"
@@ -219,7 +221,8 @@
             android:max="100"
             android:defaultValue="50"
             android:persistent="true"
-            launcher:showSeekBarValue="true" />
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
 
         <SwitchPreferenceCompat
             android:key="pref_recents_meminfo"
