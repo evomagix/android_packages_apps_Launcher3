@@ -11,6 +11,7 @@
     <string name="pinned_apps_move_up">Subir</string>
     <string name="pinned_apps_move_down">Bajar</string>
     <string name="pinned_apps_unpin_description">Desfijar %1$s</string>
+    <string name="pinned_apps_drag_description">Reordenar</string>
     <string name="pinned_apps_rows_title">Diseño de apps fijadas</string>
     <string-array name="pinned_apps_rows_entries">
         <item>Mostrar todas</item>

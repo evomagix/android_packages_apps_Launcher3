@@ -11,6 +11,7 @@
     <string name="pinned_apps_move_up">Move up</string>
     <string name="pinned_apps_move_down">Move down</string>
     <string name="pinned_apps_unpin_description">Unpin %1$s</string>
+    <string name="pinned_apps_drag_description">Reorder</string>
     <string name="pinned_apps_rows_title">Pinned apps layout</string>
     <string-array name="pinned_apps_rows_entries">
         <item>Show all</item>
