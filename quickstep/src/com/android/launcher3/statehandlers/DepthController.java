@@ -169,7 +169,7 @@ public class DepthController<
         if (state == null) {
             return -1f;
         }
-        if (state == LauncherState.ALL_APPS || state == LauncherState.APP_LIBRARY) {
+        if (state == LauncherState.ALL_APPS) {
             return getBlurScaleForOpacity(LauncherPrefs.APP_DRAWER_OPACITY.get(mContainer));
         }
         if ((state instanceof LauncherState launcherState && launcherState.isRecentsViewVisible)
