@@ -31,17 +31,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherApps;
-import android.content.res.Configuration;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
+import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.UserHandle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.MenuItem;
@@ -113,27 +107,26 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
     private static final String KEY_SUGGESTIONS = "pref_suggestions";
     private static final String SUGGESTIONS_PACKAGE = "com.google.android.as";
 
+    private final ContentObserver mStyleObserver = new ContentObserver(
+            new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange) {
+            applyCurrentSettingsStyle();
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         Intent intent = getIntent();
+        LauncherSettingsStyleHelper.applyActivitySurface(this);
 
-        boolean isNight = (getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        if (isNight && (Settings.Secure.getIntForUser(
-                getContentResolver(), "custom_monet_amoled_black", 0, UserHandle.USER_CURRENT) == 1
-                || Settings.Secure.getIntForUser(
-                getContentResolver(), "custom_amoled_black", 0, UserHandle.USER_CURRENT) == 1)) {
-            getWindow().getDecorView().setBackgroundColor(Color.BLACK);
-            View contentParent = findViewById(
-                    com.android.settingslib.collapsingtoolbar.R.id.content_parent);
-            if (contentParent != null) {
-                contentParent.setBackgroundColor(Color.BLACK);
-            }
-            if (getAppBarLayout() != null) {
-                getAppBarLayout().setBackgroundColor(Color.BLACK);
-            }
+        for (Uri uri : LauncherSettingsStyleHelper.observedSystemUris()) {
+            getContentResolver().registerContentObserver(uri, false, mStyleObserver);
+        }
+        for (Uri uri : LauncherSettingsStyleHelper.observedSecureUris()) {
+            getContentResolver().registerContentObserver(uri, false, mStyleObserver);
         }
 
         if (savedInstanceState == null) {
@@ -194,86 +187,33 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        applyCurrentSettingsStyle();
+    }
+
+    @Override
+    protected void onDestroy() {
+        getContentResolver().unregisterContentObserver(mStyleObserver);
+        super.onDestroy();
+    }
+
+    private void applyCurrentSettingsStyle() {
+        LauncherSettingsStyleHelper.applyActivitySurface(this);
+        Fragment f = getSupportFragmentManager().findFragmentById(
+                com.android.settingslib.collapsingtoolbar.R.id.content_frame);
+        if (f instanceof LauncherSettingsFragment lsf) {
+            lsf.refreshAppearanceFromSystemSettings();
+        }
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             getOnBackPressedDispatcher().onBackPressed();
             return true;
         }
         return super.onOptionsItemSelected(item);
-    }
-
-    /**
-     * Tonal circular Material 3 Expressive icon badge matching CustomOS settings.
-     */
-    private static final class TonalBadgeDrawable extends Drawable {
-        private final Drawable mInner;
-        private final Paint mBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int mSizePx;
-        private final int mIconSizePx;
-
-        TonalBadgeDrawable(Context context, Drawable inner) {
-            final float density = context.getResources().getDisplayMetrics().density;
-            mSizePx = Math.round(36f * density);
-            mIconSizePx = Math.round(18f * density);
-            mInner = inner.mutate();
-
-            final boolean isNight = (context.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            int bgColor;
-            int fgColor;
-            try {
-                bgColor = context.getColor(
-                        com.android.settingslib.widget.theme.R.color
-                                .settingslib_materialColorPrimaryContainer);
-                fgColor = context.getColor(
-                        com.android.settingslib.widget.theme.R.color
-                                .settingslib_materialColorOnPrimaryContainer);
-            } catch (Exception e) {
-                bgColor = isNight ? 0xFF2B3548 : 0xFFE3ECFF;
-                fgColor = isNight ? 0xFFD6E3FF : 0xFF1A2E54;
-            }
-            mBgPaint.setColor(bgColor);
-            mInner.setTint(fgColor);
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return mSizePx;
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return mSizePx;
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            Rect b = getBounds();
-            float cx = b.exactCenterX();
-            float cy = b.exactCenterY();
-            float radius = Math.min(b.width(), b.height()) * 0.5f;
-            canvas.drawCircle(cx, cy, radius, mBgPaint);
-            int half = mIconSizePx / 2;
-            mInner.setBounds(Math.round(cx - half), Math.round(cy - half),
-                    Math.round(cx + half), Math.round(cy + half));
-            mInner.draw(canvas);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            mBgPaint.setAlpha(alpha);
-            mInner.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            mInner.setColorFilter(colorFilter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
     }
 
     /**
@@ -393,16 +333,17 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
         private void styleExpressivePreferences(PreferenceGroup group) {
             final Context ctx = getContext();
             if (ctx == null) return;
+            configureSlidersRecursive(group);
+            LauncherSettingsStyleHelper.applyPreferenceIcons(ctx, group);
+        }
+
+        private void configureSlidersRecursive(PreferenceGroup group) {
             for (int i = 0; i < group.getPreferenceCount(); i++) {
                 Preference pref = group.getPreference(i);
                 if (pref instanceof PreferenceGroup subGroup
                         && !(pref instanceof PreferenceScreen)) {
-                    styleExpressivePreferences(subGroup);
+                    configureSlidersRecursive(subGroup);
                     continue;
-                }
-                Drawable icon = pref.getIcon();
-                if (icon != null && !(icon instanceof TonalBadgeDrawable)) {
-                    pref.setIcon(new TonalBadgeDrawable(ctx, icon));
                 }
                 if (pref instanceof SliderPreference sp) {
                     sp.setUpdatesContinuously(true);
@@ -411,6 +352,16 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
                     sp.setLabelFormater(value -> Math.round(value) + "%");
                 }
             }
+        }
+
+        void refreshAppearanceFromSystemSettings() {
+            final Context ctx = getContext();
+            if (!isAdded() || ctx == null) return;
+            PreferenceScreen screen = getPreferenceScreen();
+            if (screen != null) {
+                LauncherSettingsStyleHelper.applyPreferenceIcons(ctx, screen);
+            }
+            LauncherSettingsStyleHelper.refreshRecyclerSurface(ctx, getListView());
         }
 
         private boolean isKeyInPreferenceGroup(String targetKey, PreferenceGroup parent) {
@@ -455,7 +406,7 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
         @Override
         public void onViewCreated(View view, Bundle savedInstanceState) {
             super.onViewCreated(view, savedInstanceState);
-            View listView = getListView();
+            RecyclerView listView = getListView();
             final int bottomPadding = listView.getPaddingBottom();
             listView.setOnApplyWindowInsetsListener((v, insets) -> {
                 v.setPadding(
@@ -465,6 +416,22 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
                         bottomPadding + insets.getSystemWindowInsetBottom());
                 return insets.consumeSystemWindowInsets();
             });
+            listView.addOnChildAttachStateChangeListener(
+                    new RecyclerView.OnChildAttachStateChangeListener() {
+                        @Override
+                        public void onChildViewAttachedToWindow(@NonNull View child) {
+                            Context ctx = getContext();
+                            if (ctx != null) {
+                                LauncherSettingsStyleHelper.applyRecyclerItemStyle(
+                                        ctx, listView, child);
+                            }
+                        }
+
+                        @Override
+                        public void onChildViewDetachedFromWindow(@NonNull View child) {
+                        }
+                    });
+            refreshAppearanceFromSystemSettings();
 
             // Overriding Text Direction in the Androidx preference library to support RTL
             view.setTextDirection(View.TEXT_DIRECTION_LOCALE);

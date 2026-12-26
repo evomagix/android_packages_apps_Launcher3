@@ -48,12 +48,19 @@ public final class PinnedAppsSettings extends CollapsingToolbarBaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        LauncherSettingsStyleHelper.applyActivitySurface(this);
         if (savedInstanceState == null) {
             getSupportFragmentManager().beginTransaction()
                     .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame,
                             new PinnedAppsFragment())
                     .commit();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LauncherSettingsStyleHelper.applyActivitySurface(this);
     }
 
     @Override
