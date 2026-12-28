@@ -1908,7 +1908,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // The draggable drawable follows the touch point around on the screen
         final Drawable drawable;
         if (contentView == null) {
-            drawable = previewProvider.createDrawable();
+            drawable = com.android.launcher3.blueos.BlueOSMultiSelect.decorateMultiDragDrawable(
+                    mLauncher, previewProvider.createDrawable());
             scale = previewProvider.getScaleAndPosition(drawable, mTempXY);
         } else {
             drawable = null;
@@ -1930,7 +1931,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mDragSourceInternal = (ShortcutAndWidgetContainer) child.getParent();
         }
 
-        if (child.getTag() instanceof ItemInfo item) {
+        if (child.getTag() instanceof ItemInfo item
+                && !com.android.launcher3.blueos.BlueOSMultiSelect.isMultiDragActive()) {
             if (child instanceof BubbleTextView && !HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
                 BubbleTextView btv = (BubbleTextView) child;
                 if (!dragOptions.isAccessibleDrag && !dragOptions.isMouseDrag) {
@@ -2006,6 +2008,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         scale,
                         dragOptions);
             } else {
+                if (dragOptions.preDragCondition != null
+                        && child instanceof FolderIcon
+                        && com.android.launcher3.blueos.BlueOSFolders.isExpanded(
+                                child.getTag() instanceof FolderInfo fi ? fi : null)) {
+                    dragOptions.deferDragToPreDragEnd = true;
+                }
                 if (Flags.homeScreenEditImprovements()
                         && child.getTag() instanceof ItemInfo childItemInfo
                         && childItemInfo.itemType == ITEM_TYPE_APPWIDGET
@@ -2100,6 +2108,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
             if (mAddToExistingFolderOnDrop && willAddToExistingUserFolder(d.dragInfo,
                     dropTargetLayout, mTargetCell, distance)) {
+                return true;
+            }
+
+            if (com.android.launcher3.blueos.BlueOSMultiSelect.isMultiDragActive()) {
+                int multiScreenId = getCellLayoutId(dropTargetLayout);
+                if (Workspace.EXTRA_EMPTY_SCREEN_IDS.contains(multiScreenId)) {
+                    commitExtraEmptyScreens();
+                }
                 return true;
             }
 
@@ -2381,6 +2397,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
                 mTargetCell = findNearestArea((int) mDragViewVisualCenter[0], (int)
                         mDragViewVisualCenter[1], spanX, spanY, dropTargetLayout, mTargetCell);
+
+                int multiDestScreenId = hasMovedIntoHotseat
+                        ? CONTAINER_HOTSEAT : getCellLayoutId(dropTargetLayout);
+                if (com.android.launcher3.blueos.BlueOSMultiSelect.handleMultiDrop(
+                        mLauncher, this, d, dropTargetLayout, container, multiDestScreenId, mTargetCell)) {
+                    d.deferDragViewCleanupPostAnimation = false;
+                    if (!mLauncher.isInState(EDIT_MODE)) {
+                        mLauncher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
+                    }
+                    return;
+                }
+
                 float distance = dropTargetLayout.getDistanceFromWorkspaceCellVisualCenter(
                         mDragViewVisualCenter[0], mDragViewVisualCenter[1], mTargetCell);
 
@@ -2585,6 +2613,23 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return null;
     }
 
+    /** Clears drag outlines and temporary reorder state for a multi-select drop layout. */
+    public void finishBlueOSMultiDropLayout(@Nullable CellLayout layout) {
+        if (layout != null) {
+            layout.clearDragOutlines();
+            layout.revertTempState();
+        }
+    }
+
+    /** Notifies parent CellLayout that a moved multi-select child finished dropping. */
+    public void finishBlueOSMultiDropChild(@Nullable View child) {
+        if (child == null) return;
+        CellLayout parent = getParentCellLayoutForView(child);
+        if (parent != null) {
+            parent.onDropChild(child);
+        }
+    }
+
     public void onNoCellFound(
             View dropTargetLayout, ItemInfo itemInfo, @Nullable InstanceId logInstanceId) {
         int strId = mLauncher.isHotseatLayout(dropTargetLayout)
@@ -2702,6 +2747,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (x != mDragOverX || y != mDragOverY) {
             mDragOverX = x;
             mDragOverY = y;
+            if (mDragMode == DRAG_MODE_ADD_TO_FOLDER
+                    && mDragOverFolderIcon != null
+                    && mDragTargetLayout != null
+                    && x >= 0 && y >= 0
+                    && mDragTargetLayout.getChildAt(x, y) == mDragOverFolderIcon) {
+                return;
+            }
             setDragMode(DRAG_MODE_NONE);
         }
     }

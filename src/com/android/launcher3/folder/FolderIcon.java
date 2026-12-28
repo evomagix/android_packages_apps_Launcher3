@@ -239,6 +239,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         icon.setCustomActionsListener(WorkspaceItemCustomActionsListener.INSTANCE);
         icon.mInfo = folderInfo;
         icon.mActivity = activity;
+        icon.updateBlueOSSizeLayout();
         icon.mDotRenderer = new DotRenderer(
                 grid.getWorkspaceProfile().getIconSizePx()
         );
@@ -265,6 +266,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void getPreviewBounds(Rect outBounds) {
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo) && getWidth() > 0) {
+            com.android.launcher3.blueos.BlueOSFolders.getExpandedCardRect(this, outBounds);
+            if (!outBounds.isEmpty()) {
+                return;
+            }
+        }
         mPreviewItemManager.recomputePreviewDrawingParams();
         mBackground.getBounds(outBounds);
         // The preview items go outside of the bounds of the background.
@@ -293,10 +300,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     public void onDragEnter(ItemInfo dragInfo) {
         if (mFolder.isDestroyed() || !willAcceptItem(dragInfo)) return;
-        CellLayoutLayoutParams lp = (CellLayoutLayoutParams) getLayoutParams();
-        CellLayout cl = (CellLayout) getParent().getParent();
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            com.android.launcher3.blueos.BlueOSFolders.setExpandedDragAccept(this, true);
+        } else {
+            CellLayoutLayoutParams lp = (CellLayoutLayoutParams) getLayoutParams();
+            CellLayout cl = (CellLayout) getParent().getParent();
 
-        mBackground.animateToAccept(cl, lp.getCellX(), lp.getCellY());
+            mBackground.animateToAccept(cl, lp.getCellX(), lp.getCellY());
+        }
         mOpenAlarm.setOnAlarmListener(mOnOpenListener);
         if (SPRING_LOADING_ENABLED &&
                 ((dragInfo instanceof WorkspaceItemFactory)
@@ -338,12 +349,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void onDragExit() {
-        mBackground.animateToRest();
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            com.android.launcher3.blueos.BlueOSFolders.setExpandedDragAccept(this, false);
+        } else {
+            mBackground.animateToRest();
+        }
         mOpenAlarm.cancelAlarm();
     }
 
     private void onDrop(final ItemInfo item, DragObject d, Rect finalRect,
             float scaleRelativeToDragLayer, int index, boolean itemReturnedOnFailedDrop) {
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            com.android.launcher3.blueos.BlueOSFolders.setExpandedDragAccept(this, false);
+        }
         item.cellX = -1;
         item.cellY = -1;
         DragView animateView = d.dragView;
@@ -594,7 +612,16 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Override
     public void setIconVisible(boolean visible) {
         mBackgroundIsVisible = visible;
+        if (!visible) {
+            com.android.launcher3.blueos.BlueOSFolders.detachExpandedBlur(this);
+        }
         invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        com.android.launcher3.blueos.BlueOSFolders.detachExpandedBlur(this);
+        super.onDetachedFromWindow();
     }
 
     public boolean getIconVisible() {
@@ -620,6 +647,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         if (!mBackgroundIsVisible) return;
 
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            float ratio = ThemeManager.INSTANCE.get(getContext()).getIconState().getFolderRadius();
+            com.android.launcher3.blueos.BlueOSFolders.drawExpandedFolder(this, canvas, mInfo, ratio);
+            drawDot(canvas);
+            com.android.launcher3.blueos.BlueOSMultiSelect.drawSelectionOverlay(this, canvas);
+            return;
+        }
+
         mPreviewItemManager.recomputePreviewDrawingParams();
 
         if (!mBackground.drawingDelegated()) {
@@ -635,11 +670,18 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         }
 
         drawDot(canvas);
+        com.android.launcher3.blueos.BlueOSMultiSelect.drawSelectionOverlay(this, canvas);
     }
 
     public void drawDot(Canvas canvas) {
         if (!mForceHideDot && ((mDotInfo != null && mDotInfo.hasDot()) || mDotScale > 0)) {
             Rect iconBounds = mDotParams.iconBounds;
+            if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+                com.android.launcher3.blueos.BlueOSFolders.getExpandedCardRect(this, iconBounds);
+                mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
+                mDotRenderer.draw(canvas, mDotParams);
+                return;
+            }
             // FolderIcon draws the icon to be top-aligned (with padding) & horizontally-centered
             int iconSize = mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx();
             iconBounds.left = (getWidth() - iconSize) / 2;
@@ -658,6 +700,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            if (getPaddingLeft() != 0 || getPaddingTop() != 0
+                    || getPaddingRight() != 0 || getPaddingBottom() != 0) {
+                setPadding(0, 0, 0, 0);
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            return;
+        }
         boolean shouldCenterIcon = mActivity.getDeviceProfile().getWorkspaceProfile()
                 .getIconCenterVertically();
         if (shouldCenterIcon) {
@@ -696,7 +746,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     protected boolean verifyDrawable(@NonNull Drawable who) {
-        return mPreviewItemManager.verifyDrawable(who) || super.verifyDrawable(who);
+        return mPreviewItemManager.verifyDrawable(who)
+                || com.android.launcher3.blueos.BlueOSFolders.verifyExpandedDrawable(this, who)
+                || super.verifyDrawable(who);
     }
 
     private void updatePreviewItems(boolean animate) {
@@ -710,6 +762,15 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      */
     public void updatePreviewItems(Predicate<ItemInfo> itemCheck) {
         mPreviewItemManager.updatePreviewItems(itemCheck);
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            for (ItemInfo item : mInfo.getContents()) {
+                if (itemCheck.test(item)
+                        || (item instanceof AppPairInfo api && api.anyMatch(itemCheck))) {
+                    com.android.launcher3.blueos.BlueOSFolders.invalidateExpandedCache(this);
+                    break;
+                }
+            }
+        }
     }
 
     public void onItemsChanged(boolean animate) {
@@ -724,10 +785,46 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     public void onTitleChanged(CharSequence title) {
         mFolderName.applyLabel(title);
         setContentDescription(getAccessiblityTitle(title));
+        updateBlueOSSizeLayout();
+        invalidate();
+    }
+
+    /** Updates folder label placement when switched between 1x1 icon and expanded card. */
+    public void updateBlueOSSizeLayout() {
+        if (mFolderName == null || mInfo == null) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
+        if (com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            float dp = getResources().getDisplayMetrics().density;
+            boolean hasTitle = mInfo.title != null && mInfo.title.length() > 0;
+            mFolderName.setVisibility(mBackgroundIsVisible && mFolderName.shouldShowLabel() && hasTitle
+                    ? VISIBLE : GONE);
+            lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            lp.height = FrameLayout.LayoutParams.WRAP_CONTENT;
+            lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+            lp.topMargin = 0;
+            lp.bottomMargin = Math.round(2f * dp);
+            int padH = Math.round(8f * dp);
+            mFolderName.setPadding(padH, 0, padH, 0);
+            mFolderName.setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.BOTTOM);
+            mFolderName.setLayoutParams(lp);
+        } else {
+            DeviceProfile grid = mActivity.getDeviceProfile();
+            lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            lp.height = FrameLayout.LayoutParams.MATCH_PARENT;
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+            lp.topMargin = grid.getWorkspaceProfile().getIconSizePx()
+                    + grid.getWorkspaceProfile().getIconDrawablePaddingPx();
+            lp.bottomMargin = 0;
+            mFolderName.setPadding(0, 0, 0, 0);
+            mFolderName.setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.TOP);
+            mFolderName.setLayoutParams(lp);
+            mFolderName.setVisibility(mFolderName.shouldShowLabel() ? VISIBLE : GONE);
+        }
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        com.android.launcher3.blueos.BlueOSFolders.onTouchEvent(this, event);
         return onDelegateTouchEvent(event);
     }
 
@@ -735,6 +832,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
      * Returns true if the touch down at the provided position be ignored
      */
     protected boolean shouldIgnoreTouchDown(MotionEvent event) {
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            return false;
+        }
         mTouchArea.set(getPaddingLeft(), getPaddingTop(), getWidth() - getPaddingRight(),
                 getHeight() - getPaddingBottom());
         return !mTouchArea.contains((int) event.getX(), (int) event.getY());
@@ -757,6 +857,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void drawLeaveBehindIfExists() {
+        if (mInfo != null && com.android.launcher3.blueos.BlueOSFolders.isExpanded(mInfo)) {
+            return;
+        }
         if (getParent() instanceof FolderIconParent) {
             ((FolderIconParent) getParent()).drawFolderLeaveBehindForIcon(this);
         }

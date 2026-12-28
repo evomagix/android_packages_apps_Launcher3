@@ -554,6 +554,9 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         // #3 view handler
+        if (com.android.launcher3.blueos.BlueOSMultiSelect.isActive(Launcher.this)) {
+            return () -> com.android.launcher3.blueos.BlueOSMultiSelect.exit(Launcher.this);
+        }
         AbstractFloatingView topView =
                 AbstractFloatingView.getTopOpenView(Launcher.this);
         if (topView != null && topView.canHandleBack()) {
@@ -2268,9 +2271,15 @@ public class Launcher extends StatefulActivity<LauncherState>
                 op -> mapOverCellLayouts(containerArray, op);
 
         // Order: Preferred item by itself or in folder, then by matching package/user
-        return visibleContainer.getFirstMatch(
+        View match = visibleContainer.getFirstMatch(
                 preferredItem, forFolderMatch(preferredItem),
                 packageAndUserAndApp, forFolderMatch(packageAndUserAndApp));
+        if (match instanceof FolderIcon fi
+                && com.android.launcher3.blueos.BlueOSFolders.isExpanded(fi.mInfo)) {
+            com.android.launcher3.blueos.BlueOSFolders.prepareExpandedCloseTarget(
+                    fi, svi, packageName, user);
+        }
+        return match;
     }
 
     private ValueAnimator createNewAppBounceAnimation(View v, int i) {

@@ -76,8 +76,30 @@ object PopupDataSource {
 
 object FolderSystemShortcuts : PopupDataMapper {
 
-    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? =
-        if (itemInfo.itemType == ITEM_TYPE_FOLDER) listOf(PopupDataSource.removePopupData) else null
+    private val folderResizePopupData =
+        PopupData(
+            iconResId = R.drawable.ic_blueos_resize,
+            labelResId = R.string.blueos_folder_resize,
+            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+        ) { activityContext: ActivityContext, itemInfo: ItemInfo, view: View ->
+            AbstractFloatingView.closeAllOpenViews(activityContext)
+            val cellLayout = activityContext.getCellLayout(itemInfo.container, itemInfo.screenId)
+            val fi = view as? com.android.launcher3.folder.FolderIcon
+            if (cellLayout != null && fi != null &&
+                itemInfo.container != com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
+            ) {
+                com.android.launcher3.blueos.BlueOSFolderResizeFrame.showForFolder(fi, cellLayout)
+            }
+        }
+
+    override fun getPopupDataByItemInfo(itemInfo: ItemInfo): List<PopupData>? {
+        if (itemInfo.itemType != ITEM_TYPE_FOLDER) return null
+        return if (itemInfo.container == com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT) {
+            listOf(PopupDataSource.removePopupData)
+        } else {
+            listOf(PopupDataSource.removePopupData, folderResizePopupData)
+        }
+    }
 }
 
 object AppPairSystemShortcuts : PopupDataMapper {

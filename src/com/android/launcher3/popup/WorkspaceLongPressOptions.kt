@@ -74,6 +74,20 @@ object WorkspaceLongPressOptions {
                 }
             )
         }
+        if (Utilities.isWorkspaceEditAllowed(ctx)) {
+            add(
+                PopupData(
+                    R.drawable.ic_blueos_select,
+                    R.string.blueos_multiselect,
+                    SYSTEM_SHORTCUT,
+                    IGNORE,
+                ) { ac, _, _ ->
+                    (ac as? Launcher)?.let {
+                        com.android.launcher3.blueos.BlueOSMultiSelect.enter(it)
+                    }
+                }
+            )
+        }
         if (FeatureFlags.MULTI_SELECT_EDIT_MODE.get()) {
             add(
                 PopupData(

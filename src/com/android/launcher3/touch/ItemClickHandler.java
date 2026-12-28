@@ -99,6 +99,7 @@ public class ItemClickHandler {
 
         Launcher launcher = Launcher.getLauncher(v.getContext());
         if (!launcher.getWorkspace().isFinishedSwitchingState()) return;
+        if (com.android.launcher3.blueos.BlueOSMultiSelect.onItemClick(launcher, v)) return;
 
         Trace.beginSection("ItemClickHandler#onClick");
         Object tag = v.getTag();
@@ -138,7 +139,11 @@ public class ItemClickHandler {
      * @param v The view that was clicked. Must be an instance of {@link FolderIcon}.
      */
     private static void onClickFolderIcon(View v) {
-        Folder folder = ((FolderIcon) v).getFolder();
+        FolderIcon icon = (FolderIcon) v;
+        if (com.android.launcher3.blueos.BlueOSFolders.handleExpandedClick(icon)) {
+            return;
+        }
+        Folder folder = icon.getFolder();
         if (!folder.isOpen() && !folder.isDestroyed()) {
             // Open the requested folder
             folder.animateOpen();

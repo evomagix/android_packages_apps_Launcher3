@@ -19,6 +19,9 @@ package com.android.quickstep.util;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.view.animation.LinearInterpolator;
 import android.content.Context;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -105,6 +108,49 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     private SpringAnimation mRectYSpring;
     private SpringAnimation mRectScaleAnim;
     private boolean mAnimsStarted;
+    private BlueOSAppMotion mBlueOSMotion;
+    private ValueAnimator mBlueOSClock;
+    private boolean mBlueOSCanceling;
+
+    /** Only the opted-in, portrait icon path owns a clock. Widgets remain springs. */
+    public void setBlueOSMotion(BlueOSAppMotion motion) {
+        mBlueOSMotion = motion;
+    }
+
+    @Nullable
+    public BlueOSAppMotion getBlueOSMotion() {
+        return mBlueOSMotion;
+    }
+
+    private void startBlueOSClock(PointF velocity) {
+        setCanRelease(false);
+        mBlueOSMotion.setVelocity(velocity.x, velocity.y);
+        mBlueOSClock = ValueAnimator.ofFloat(0f, 1f);
+        mBlueOSClock.setInterpolator(new LinearInterpolator());
+        mBlueOSClock.setDuration(mBlueOSMotion.duration);
+        mBlueOSClock.addUpdateListener(value -> {
+            float t = value.getAnimatedFraction();
+            mCurrentRect.set(mBlueOSMotion.update(t).bounds);
+            for (int i = 0; i < mOnUpdateListeners.size(); i++) {
+                mOnUpdateListeners.get(i).onUpdate(mCurrentRect, t);
+            }
+        });
+        mBlueOSClock.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationStart(Animator animation) {
+                mAnimsStarted = true;
+                for (Animator.AnimatorListener l : mAnimatorListeners) l.onAnimationStart(null);
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                mBlueOSMotion.finish();
+                mRectXAnimEnded = mRectYAnimEnded = mRectScaleAnimEnded = true;
+                maybeOnEnd();
+            }
+        });
+        mBlueOSClock.start();
+    }
     private boolean mRectXAnimEnded;
     private boolean mRectYAnimEnded;
     private boolean mRectScaleAnimEnded;
@@ -129,6 +175,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     protected final float mDampingX;
     protected final float mDampingY;
     protected final float mRectStiffness;
+    protected final float mRectDamping;
 
     public RectFSpringAnim(SpringConfig config) {
         mStartRect = config.startRect;
@@ -143,6 +190,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         mDampingX = config.dampingX;
         mDampingY = config.dampingY;
         mRectStiffness = config.rectStiffness;
+        mRectDamping = config.rectDamping;
 
         mCurrentY = getTrackedYFromRect(mStartRect);
     }
@@ -203,6 +251,10 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
      * @param velocityPxPerMs Velocity of swipe in px/ms.
      */
     public void start(Context context, @Nullable DeviceProfile profile, PointF velocityPxPerMs) {
+        if (mBlueOSMotion != null) {
+            startBlueOSClock(velocityPxPerMs);
+            return;
+        }
         // Only tell caller that we ended if both x and y animations have ended.
         OnAnimationEndListener onXEndListener = ((animation, canceled, centerX, velocityX) -> {
             mRectXAnimEnded = true;
@@ -257,7 +309,8 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
                         .setStartVelocity(yVelocityPxPerS)
                         .addEndListener(onYEndListener);
 
-        float dampingZ = rp.getFloat(R.dimen.swipe_up_rect_scale_damping_ratio_v2);
+        float dampingZ = mRectDamping > 0f
+                ? mRectDamping : rp.getFloat(R.dimen.swipe_up_rect_scale_damping_ratio_v2);
         mRectScaleAnim =
                 new SpringAnimation(this, RECT_SCALE_PROGRESS)
                         .setSpring(
@@ -285,6 +338,10 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     }
 
     public void end() {
+        if (mBlueOSClock != null) {
+            if (!mBlueOSCanceling && mBlueOSClock.isStarted()) mBlueOSClock.end();
+            return;
+        }
         if (mAnimsStarted) {
             if (mRectXSpring.canSkipToEnd()) {
                 mRectXSpring.skipToEnd();
@@ -363,6 +420,14 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
     }
 
     public void cancel() {
+        if (mBlueOSClock != null && mBlueOSClock.isStarted()) {
+            if (mBlueOSCanceling) return;
+            mBlueOSCanceling = true;
+            for (OnUpdateListener listener : mOnUpdateListeners) listener.onCancel();
+            mBlueOSClock.cancel();
+            mBlueOSCanceling = false;
+            return;
+        }
         if (mAnimsStarted) {
             for (OnUpdateListener onUpdateListener : mOnUpdateListeners) {
                 onUpdateListener.onCancel();
@@ -417,6 +482,7 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
         protected float dampingX;
         protected float dampingY;
         protected float rectStiffness;
+        protected float rectDamping;
         protected float minVisChange;
         protected int maxVelocityPxPerS;
 
@@ -441,11 +507,27 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
 
             ResourceProvider rp = DynamicResource.provider(context);
             tracking = getDefaultTracking(deviceProfile);
-            stiffnessX = rp.getFloat(R.dimen.swipe_up_rect_x_stiffness);
-            stiffnessY = rp.getFloat(R.dimen.swipe_up_rect_y_stiffness);
-            dampingX = rp.getFloat(R.dimen.swipe_up_rect_x_damping_ratio);
-            dampingY = rp.getFloat(R.dimen.swipe_up_rect_y_damping_ratio);
-            rectStiffness = rp.getFloat(R.dimen.swipe_up_rect_scale_stiffness_v2);
+            BlueOSAnimProfile profile =
+                    com.android.launcher3.RemoveAnimationSettingsTracker.INSTANCE.get(context)
+                            .isRemoveAnimationEnabled()
+                    ? BlueOSAnimProfile.SYSTEM
+                    : BlueOSAnimProfile.current(context);
+            if (profile.isCustom) {
+                float speedStiffness = BlueOSAnimProfile.stiffnessScale(context);
+                stiffnessX = profile.closeStiffnessX * speedStiffness;
+                stiffnessY = profile.closeStiffnessY * speedStiffness;
+                dampingX = profile.closeDampingX;
+                dampingY = profile.closeDampingY;
+                rectStiffness = profile.closeScaleStiffness * speedStiffness;
+                rectDamping = profile.closeScaleDamping;
+            } else {
+                stiffnessX = rp.getFloat(R.dimen.swipe_up_rect_x_stiffness);
+                stiffnessY = rp.getFloat(R.dimen.swipe_up_rect_y_stiffness);
+                dampingX = rp.getFloat(R.dimen.swipe_up_rect_x_damping_ratio);
+                dampingY = rp.getFloat(R.dimen.swipe_up_rect_y_damping_ratio);
+                rectStiffness = rp.getFloat(R.dimen.swipe_up_rect_scale_stiffness_v2);
+                rectDamping = rp.getFloat(R.dimen.swipe_up_rect_scale_damping_ratio_v2);
+            }
 
             this.startRect = startRect;
             this.targetRect = targetRect;
@@ -484,9 +566,16 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
                 RectF startRect, RectF targetRect) {
             super(context, deviceProfile, startRect, targetRect);
             ResourceProvider rp = DynamicResource.provider(context);
-            stiffnessX = rp.getFloat(R.dimen.widget_x_stiffness);
-            stiffnessY = rp.getFloat(R.dimen.widget_y_stiffness);
-            rectStiffness = rp.getFloat(R.dimen.widget_rect_scale_stiffness);
+            BlueOSAnimProfile profile =
+                    com.android.launcher3.RemoveAnimationSettingsTracker.INSTANCE.get(context)
+                            .isRemoveAnimationEnabled()
+                    ? BlueOSAnimProfile.SYSTEM
+                    : BlueOSAnimProfile.current(context);
+            float speedStiffness = profile.isCustom
+                    ? BlueOSAnimProfile.stiffnessScale(context) : 1f;
+            stiffnessX = rp.getFloat(R.dimen.widget_x_stiffness) * speedStiffness;
+            stiffnessY = rp.getFloat(R.dimen.widget_y_stiffness) * speedStiffness;
+            rectStiffness = rp.getFloat(R.dimen.widget_rect_scale_stiffness) * speedStiffness;
         }
     }
 

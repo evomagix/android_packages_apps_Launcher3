@@ -354,7 +354,12 @@ public class LauncherBackAnimationController {
             mLauncher.getDepthController().pauseBlursOnWindows(true);
             mLauncher.getDepthController().stateDepth.setValue(
                     LauncherState.BACKGROUND_APP.getDepth(mLauncher));
-            setLauncherScale(ScalingWorkspaceRevealAnim.MIN_SIZE);
+            com.android.quickstep.util.BlueOSAnimProfile bp =
+                    com.android.launcher3.RemoveAnimationSettingsTracker.INSTANCE.get(mLauncher)
+                            .isRemoveAnimationEnabled()
+                    ? com.android.quickstep.util.BlueOSAnimProfile.SYSTEM
+                    : com.android.quickstep.util.BlueOSAnimProfile.current(mLauncher);
+            setLauncherScale(bp.isCustom ? bp.homeScale : ScalingWorkspaceRevealAnim.MIN_SIZE);
         }
         if (mScrimLayer == null) {
             addScrimLayer();
@@ -395,7 +400,11 @@ public class LauncherBackAnimationController {
         final float[] colorComponents = new float[] { 0f, 0f, 0f };
         mScrimAlpha = (isDarkTheme)
                 ? MAX_SCRIM_ALPHA_DARK : MAX_SCRIM_ALPHA_LIGHT;
-        setBlur(mMaxBlurRadius);
+        com.android.quickstep.util.BlueOSAnimProfile bpBlur =
+                com.android.quickstep.util.BlueOSAnimProfile.current(mLauncher);
+        boolean blurOn = !bpBlur.isCustom
+                || com.android.quickstep.util.BlueOSAnimProfile.isBlurEnabled(mLauncher);
+        setBlur(blurOn ? mMaxBlurRadius : 0);
         mTransaction
                 .setColor(mScrimLayer, colorComponents)
                 .setAlpha(mScrimLayer, mScrimAlpha)

@@ -120,6 +120,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         post { harmonizePillBackground() }
     }
 
+    override fun getBlueOSCornerRadius(): Float {
+        val round = com.android.launcher3.blueos.BlueOSColors.qsbRound(context)
+        return if (round >= 1f) super.getBlueOSCornerRadius()
+            else (getChildAt(0)?.height ?: height) / 2f * round
+    }
+
     /**
      * Remaps RemoteViews surface tokens so the home QSB pill matches the exact
      * Material You themed icon background (system_surface_container_highest_light/dark)

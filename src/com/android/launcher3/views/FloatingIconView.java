@@ -191,6 +191,11 @@ public class FloatingIconView extends FrameLayout implements
         mClipIconView.setTaskViewArtist(taskViewArtist);
     }
 
+    /** Per-launch adaptive foreground, independent of the plate below the app leash. */
+    public void setBlueOSLaunchLayers(float alpha, float scale, float anchor) {
+        mClipIconView.setBlueOSLaunchLayers(alpha, scale, anchor);
+    }
+
     @Override
     public void onAnimationEnd(Animator animator) {
         if (mLoadIconSignal != null) {

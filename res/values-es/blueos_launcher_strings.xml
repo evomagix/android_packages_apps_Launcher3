@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 m89wppy (BlueOS)
+     SPDX-License-Identifier: Apache-2.0
+     Based on BlueOS by m89wppy: https://github.com/m89wppy/BlueOS
+-->
+<resources>
+    <string name="blueos_folder_resize">Redimensionar</string>
+    <string name="blueos_multiselect">Seleccionar</string>
+    <string name="blueos_qsb_round">Esquinas de la barra</string>
+    <string name="blueos_qsb_google">Ajustes de Google</string>
+    <string name="blueos_multiselect_all">Seleccionar todo</string>
+    <string name="blueos_multiselect_cancel">Cancelar</string>
+    <string name="blueos_multiselect_distribute">Distribuir</string>
+    <string name="blueos_multiselect_remove">Quitar</string>
+    <string name="blueos_multiselect_uninstall">Desinstalar</string>
+    <string name="blueos_multiselect_count">Seleccionados: %1$d</string>
+    <string name="blueos_multiselect_no_space">No hay suficiente espacio libre en esta pantalla</string>
+    <string name="blueos_multiselect_uninstall_confirm">¿Desinstalar las apps seleccionadas?</string>
+    <string name="blueos_multiselect_distributed">Elementos ordenados en esta pantalla</string>
+</resources>

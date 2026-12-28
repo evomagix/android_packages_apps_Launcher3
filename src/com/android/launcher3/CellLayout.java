@@ -925,9 +925,20 @@ public class CellLayout extends ViewGroup {
         return (float) Math.hypot(x - mTmpPoint[0], y - mTmpPoint[1]);
     }
 
+    private boolean isExpandedFolderView(View child) {
+        if (!(child instanceof com.android.launcher3.folder.FolderIcon)) {
+            return false;
+        }
+        ViewGroup.LayoutParams rawLp = child.getLayoutParams();
+        if (rawLp instanceof CellLayoutLayoutParams lp) {
+            return lp.cellHSpan > 1 || lp.cellVSpan > 1;
+        }
+        return false;
+    }
+
     private void getWorkspaceCellVisualCenter(int cellX, int cellY, int[] outPoint) {
         View child = getChildAt(cellX, cellY);
-        if (child instanceof DraggableView) {
+        if (child instanceof DraggableView && !isExpandedFolderView(child)) {
             DraggableView draggableChild = (DraggableView) child;
             if (draggableChild.getViewType() == DRAGGABLE_ICON) {
                 cellToPoint(cellX, cellY, outPoint);
@@ -945,6 +956,11 @@ public class CellLayout extends ViewGroup {
      * Returns the max distance from the center of a cell that can accept a drop to create a folder.
      */
     public float getFolderCreationRadius(int[] targetCell) {
+        if (isExpandedFolderView(getChildAt(targetCell[0], targetCell[1]))) {
+            cellToRect(targetCell[0], targetCell[1], 1, 1, mTempRect);
+            mTempRect.inset(-mBorderSpace.x / 2, -mBorderSpace.y / 2);
+            return (float) Math.hypot(mTempRect.width() / 2f, mTempRect.height() / 2f);
+        }
         DeviceProfile grid = mActivity.getDeviceProfile();
         float iconVisibleRadius = ICON_VISIBLE_AREA_FACTOR
                 * grid.getWorkspaceProfile().getIconSizePx() / 2;

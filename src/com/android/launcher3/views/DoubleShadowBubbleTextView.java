@@ -136,6 +136,7 @@ public class DoubleShadowBubbleTextView extends BubbleTextView {
 
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
+        com.android.launcher3.blueos.BlueOSMultiSelect.drawSelectionOverlay(this, canvas);
     }
 
     private boolean skipDoubleShadow() {

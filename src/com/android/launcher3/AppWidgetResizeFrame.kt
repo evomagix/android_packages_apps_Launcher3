@@ -217,12 +217,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     private fun setCornerRadiusFromWidget() {
-        if (widgetView.hasEnforcedCornerRadius()) {
+        val radius = if (widgetView.hasEnforcedCornerRadius()) widgetView.enforcedCornerRadius
+            else com.android.launcher3.blueos.BlueOSColors.radius(context)
+        run {
             val resizeFrame = findViewById<ImageView>(R.id.widget_resize_frame)
             resizeFrame.drawable.let { drawable ->
                 if (drawable is GradientDrawable) {
                     val gradientDrawable = drawable.mutate() as GradientDrawable
-                    gradientDrawable.cornerRadius = widgetView.enforcedCornerRadius
+                    gradientDrawable.cornerRadius = radius
                 }
             }
         }

@@ -34,6 +34,9 @@ class WidgetPreviewHostView(context: Context) : AppWidgetHostView(context) {
     private var previewContainerSizePx: IntSize? = null
     private var contentScale = 1f
 
+    /** Live preview dresser hook (corners / styling matching the home screen). */
+    private val dress: (() -> Unit)? = dresser?.invoke(this)
+
     init {
         clipToPadding = false
         clipChildren = false
@@ -77,6 +80,27 @@ class WidgetPreviewHostView(context: Context) : AppWidgetHostView(context) {
                 (scale * childHeight).roundToInt(),
             )
         } ?: super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        dress?.invoke()
+        val dpVal = android.provider.Settings.Secure.getInt(
+            context.contentResolver, "custom_widget_corner_radius", -1
+        )
+        if (dpVal >= 0 && width > 0 && height > 0) {
+            val radiusPx = dpVal.coerceIn(0, 44) * context.resources.displayMetrics.density * contentScale
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                }
+            }
+        }
+    }
+
+    companion object {
+        @JvmField var dresser: ((AppWidgetHostView) -> (() -> Unit))? = null
     }
 
     private fun measureChild(child: View, containerSizePx: IntSize): Pair<Float, Float> {

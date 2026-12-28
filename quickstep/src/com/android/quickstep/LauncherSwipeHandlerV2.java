@@ -51,6 +51,8 @@ import com.android.launcher3.views.FloatingIconView;
 import com.android.launcher3.views.FloatingView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.quickstep.util.ActiveGestureLog;
+import com.android.quickstep.util.BlueOSAnimProfile;
+import com.android.quickstep.util.BlueOSAppMotion;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.quickstep.util.TaskViewSimulator;
@@ -146,11 +148,13 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
             return createWidgetHomeAnimationFactory((LauncherAppWidgetHostView) workspaceView,
                     isTargetTranslucent, runningTaskTarget);
         }
-        return createIconHomeAnimationFactory(workspaceView, targetTaskView);
+        return createIconHomeAnimationFactory(workspaceView, targetTaskView,
+                isTargetTranslucent ? null : runningTaskTarget);
     }
 
     private HomeAnimationFactory createIconHomeAnimationFactory(
-            View workspaceView, @Nullable TaskView targetTaskView) {
+            View workspaceView, @Nullable TaskView targetTaskView,
+            @Nullable RemoteAnimationTarget task) {
         RectF iconLocation = new RectF();
         FloatingIconView floatingIconView = getFloatingIconView(mContainer, workspaceView, null,
                 mContainer.getTaskbarInteractor() == null
@@ -160,9 +164,39 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
 
         // We want the window alpha to be 0 once this threshold is met, so that the
         // FloatingIconView can be seen morphing into the icon shape.
-        float windowAlphaThreshold = 1f - SHAPE_PROGRESS_DURATION;
+        final BlueOSAnimProfile blueProfile =
+                com.android.launcher3.RemoveAnimationSettingsTracker.INSTANCE.get(mContainer)
+                        .isRemoveAnimationEnabled()
+                ? BlueOSAnimProfile.SYSTEM
+                : BlueOSAnimProfile.current(mContainer);
+        float windowAlphaThreshold = blueProfile.isCustom
+                ? blueProfile.closeWindowAlphaEnd : (1f - SHAPE_PROGRESS_DURATION);
 
         return new FloatingViewHomeAnimationFactory(floatingIconView) {
+            @Override
+            public BlueOSAppMotion createBlueOSMotion(RectF start, float radius) {
+                if (task == null || targetTaskView != null || mContainer == null
+                        || !BlueOSAppMotion.supports(blueProfile) || start.isEmpty()
+                        || iconLocation.isEmpty() || mDp.getDeviceProperties().isLandscape()
+                        || mDp.getDeviceProperties().isLargeScreen()
+                        || mContainer.getDisplay() == null
+                        || task.windowConfiguration.getRotation() != mContainer.getDisplay().getRotation()
+                        || task.windowConfiguration.getWindowingMode()
+                                != android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN) {
+                    return null;
+                }
+                return new BlueOSAppMotion(mContainer.getDragLayer(), task.taskId, blueProfile,
+                        iconLocation, start, radius, false, true);
+            }
+
+            @Override
+            protected float getWindowAlpha(float progress) {
+                if (mBlueOSMotion != null) return mBlueOSMotion.frame.reveal;
+                if (blueProfile.isCustom) {
+                    return blueProfile.closeWindowAlpha(progress);
+                }
+                return super.getWindowAlpha(progress);
+            }
             @Nullable
             private RectF mTargetRect;
 
@@ -206,6 +240,10 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 // We want the icon alpha to be 1 once this threshold is met, so that it can be
                 // seen morphing into the icon shape. But before the threshold, we want to limit
                 // the alpha to reduce the blur effect behind the window.
+                if (mBlueOSMotion != null) {
+                    mBlueOSMotion.drawIcon(floatingIconView, currentRect, progress);
+                    return;
+                }
                 float iconAlpha = Interpolators.clampToProgress(progress, 0f, windowAlphaThreshold);
                 floatingIconView.update(iconAlpha, currentRect, progress, windowAlphaThreshold,
                         radius, false, overlayAlpha);

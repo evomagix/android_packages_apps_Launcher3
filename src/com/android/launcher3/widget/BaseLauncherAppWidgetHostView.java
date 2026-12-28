@@ -48,7 +48,8 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     protected final LayoutInflater mInflater;
 
     private final Rect mEnforcedRectangle = new Rect();
-    private final float mEnforcedCornerRadius;
+    private float mEnforcedCornerRadius;
+    private android.database.ContentObserver mBlueOSCornerObserver;
     private final ViewOutlineProvider mCornerRadiusEnforcementOutline = new ViewOutlineProvider() {
         @Override
         public void getOutline(View view, Outline outline) {
@@ -102,8 +103,47 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         mIsCornerRadiusEnforced = false;
     }
 
+    /** Custom widget corner radius; the search bar overrides this with its own setting. */
+    protected float getBlueOSCornerRadius() {
+        return RoundedCornerEnforcement.computeEnforcedRadius(getContext());
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (mBlueOSCornerObserver == null) {
+            mBlueOSCornerObserver = new android.database.ContentObserver(
+                    new android.os.Handler(android.os.Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    enforceRoundedCorners();
+                }
+            };
+            android.content.ContentResolver cr = getContext().getContentResolver();
+            cr.registerContentObserver(
+                    android.provider.Settings.Secure.getUriFor(
+                            com.android.launcher3.blueos.BlueOSColors.KEY_WIDGET_CORNER_RADIUS),
+                    false, mBlueOSCornerObserver);
+            cr.registerContentObserver(
+                    android.provider.Settings.Secure.getUriFor(
+                            com.android.launcher3.blueos.BlueOSColors.KEY_QSB_ROUND),
+                    false, mBlueOSCornerObserver);
+        }
+        enforceRoundedCorners();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (mBlueOSCornerObserver != null) {
+            getContext().getContentResolver().unregisterContentObserver(mBlueOSCornerObserver);
+            mBlueOSCornerObserver = null;
+        }
+    }
+
     @UiThread
     private void enforceRoundedCorners() {
+        mEnforcedCornerRadius = getBlueOSCornerRadius();
         if (mEnforcedCornerRadius <= 0) {
             resetRoundedCorners();
             return;

@@ -68,6 +68,8 @@ public class ItemLongClickListener {
         if (!(v.getTag() instanceof ItemInfo)) return false;
 
         launcher.setWaitingForResult(null);
+        com.android.launcher3.blueos.BlueOSMultiSelect.prepareMultiDrag(
+                launcher, v, (ItemInfo) v.getTag());
         beginDrag(v, launcher, (ItemInfo) v.getTag(), new DragOptions());
         return true;
     }

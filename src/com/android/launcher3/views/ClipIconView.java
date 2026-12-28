@@ -64,6 +64,18 @@ public class ClipIconView extends View implements ClipPathView {
     private final boolean mIsRtl;
 
     private @Nullable Drawable mForeground;
+    private float mBlueOSAnchor = .5f;
+    private float mBlueOSForegroundScale = 1f;
+    private int mBlueOSOriginalAlpha = -1;
+
+    void setBlueOSLaunchLayers(float alpha, float scale, float anchor) {
+        mBlueOSForegroundScale = scale;
+        mBlueOSAnchor = anchor;
+        if (mForeground != null) {
+            if (mBlueOSOriginalAlpha < 0) mBlueOSOriginalAlpha = mForeground.getAlpha();
+            mForeground.setAlpha(Math.round(mBlueOSOriginalAlpha * alpha));
+        }
+    }
     private @Nullable Drawable mBackground;
     private ShapeDelegate mCurrentShape;
 
@@ -202,11 +214,14 @@ public class ClipIconView extends View implements ClipPathView {
             int height = mFinalDrawableBounds.height();
             int width = mFinalDrawableBounds.width();
             int diffY = dp.getDeviceProperties().isLandscape() ? 0
-                    : (int) (((height * drawableScale) - height) / 2);
+                    : (int) (((height * drawableScale) - height) * mBlueOSAnchor);
             int diffX = dp.getDeviceProperties().isLandscape() ? (int) (((width * drawableScale) - width) / 2)
                     : 0;
             sTmpRect.set(mFinalDrawableBounds);
             sTmpRect.offset(diffX, diffY);
+            if (mBlueOSForegroundScale != 1f) {
+                Utilities.scaleRectAboutCenter(sTmpRect, mBlueOSForegroundScale);
+            }
             mForeground.setBounds(sTmpRect);
         }
         invalidate();
@@ -357,6 +372,12 @@ public class ClipIconView extends View implements ClipPathView {
     void recycle() {
         setBackground(null);
         mIsAdaptiveIcon = false;
+        if (mForeground != null && mBlueOSOriginalAlpha >= 0) {
+            mForeground.setAlpha(mBlueOSOriginalAlpha);
+        }
+        mBlueOSOriginalAlpha = -1;
+        mBlueOSAnchor = .5f;
+        mBlueOSForegroundScale = 1f;
         mForeground = null;
         mBackground = null;
         mClipPath = null;

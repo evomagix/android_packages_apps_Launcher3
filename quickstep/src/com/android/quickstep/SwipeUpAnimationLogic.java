@@ -43,6 +43,9 @@ import com.android.launcher3.views.ClipIconView;
 import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
+import com.android.quickstep.util.BlueOSAppMotion;
+import com.android.quickstep.util.BlueOSMotionFrame;
+import com.android.quickstep.util.SurfaceTransaction;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.RectFSpringAnim.DefaultSpringConfig;
 import com.android.quickstep.util.RectFSpringAnim.TaskbarHotseatSpringConfig;
@@ -185,6 +188,12 @@ public abstract class SwipeUpAnimationLogic implements
         private static final float ALPHA_END_PROGRESS = 0.85f;
 
         protected float mSwipeVelocity;
+        protected BlueOSAppMotion mBlueOSMotion;
+
+        @Nullable
+        public BlueOSAppMotion createBlueOSMotion(RectF start, float radius) {
+            return null;
+        }
         protected float mAlphaEndProgress = ALPHA_END_PROGRESS;
 
         /**
@@ -407,6 +416,14 @@ public abstract class SwipeUpAnimationLogic implements
                         ? new WidgetSpringConfig(mContext, mDp, startRect, targetRect)
                         : new DefaultSpringConfig(mContext, mDp, startRect, targetRect)));
 
+        if (targetTaskView == null && !mIsSwipeForSplit && !useTaskbarHotseatParams
+                && mRemoteTargetHandles.length == 1 && !cropRectF.isEmpty()) {
+            homeAnimationFactory.mBlueOSMotion = homeAnimationFactory.createBlueOSMotion(
+                    startRect, taskViewSimulator.getScaledCornerRadius());
+            if (homeAnimationFactory.mBlueOSMotion != null) {
+                anim.setBlueOSMotion(homeAnimationFactory.mBlueOSMotion);
+            }
+        }
         homeAnimationFactory.setAnimation(anim);
 
         SpringAnimationRunner runner = new SpringAnimationRunner(
@@ -494,7 +511,11 @@ public abstract class SwipeUpAnimationLogic implements
             if (mTargetTaskView == null) {
                 mHomeToWindowPositionMap.mapRect(mWindowCurrentRect, currentRect);
 
-                if (mAnimationFactory.isWidget()) {
+                if (mAnimationFactory.mBlueOSMotion != null) {
+                    BlueOSMotionFrame frame = mAnimationFactory.mBlueOSMotion.frame;
+                    float scale = frame.mapWindow(mCropRectF, mWindowCurrentRect, mMatrix, mCropRect);
+                    cornerRadius = frame.radius / scale;
+                } else if (mAnimationFactory.isWidget()) {
                     RectF cropRectF = new RectF();
                     float scale;
                     if (mCropRectF.height() > mCropRectF.width()) {
@@ -543,8 +564,11 @@ public abstract class SwipeUpAnimationLogic implements
                 mLocalTransformParams.setCornerRadius(mStartRadius);
             }
 
-            mLocalTransformParams.applySurfaceParams(
-                    mLocalTransformParams.createSurfaceParams(this));
+            SurfaceTransaction transaction = mLocalTransformParams.createSurfaceParams(this);
+            if (mAnimationFactory.mBlueOSMotion != null) {
+                mAnimationFactory.mBlueOSMotion.backdrop(transaction);
+            }
+            mLocalTransformParams.applySurfaceParams(transaction);
 
             mAnimationFactory.update(
                     currentRect,

@@ -18,7 +18,6 @@ package com.android.launcher3.widget;
 
 import android.appwidget.AppWidgetHostView;
 import android.content.Context;
-import android.content.res.Resources;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
@@ -93,8 +92,7 @@ public class RoundedCornerEnforcement {
      * in the given context.
      */
     public static float computeEnforcedRadius(@NonNull Context context) {
-        Resources res = context.getResources();
-        return res.getDimension(android.R.dimen.system_app_widget_background_radius);
+        return com.android.launcher3.blueos.BlueOSColors.radius(context);
     }
 
     private static List<View> findViewsWithId(View view, @IdRes int viewId) {
