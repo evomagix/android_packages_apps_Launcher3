@@ -19,11 +19,16 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ComponentInfo;
+import android.database.ContentObserver;
 import android.graphics.drawable.Drawable;
+import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherPrefs;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -58,6 +63,8 @@ public class LauncherIconProvider extends IconProvider {
 
     protected final ThemeManager mThemeManager;
 
+    private final ContentObserver mThemeEngineObserver;
+
     @Inject
     public LauncherIconProvider(
             @ApplicationContext Context context,
@@ -65,6 +72,44 @@ public class LauncherIconProvider extends IconProvider {
         super(context);
         mThemeManager = themeManager;
         mThemedIconMap = FeatureFlags.USE_LOCAL_ICON_OVERRIDES.get() ? null : DISABLED_MAP;
+
+        // Sync initial ThemeStore icon pack selection if present
+        String initialStorePack = IconPackManager.getThemeStoreIconPack(mContext);
+        if (initialStorePack != null
+                && !TextUtils.equals(initialStorePack, LauncherPrefs.ICON_PACK.get(mContext))) {
+            LauncherPrefs.get(mContext).put(LauncherPrefs.ICON_PACK, initialStorePack);
+        }
+
+        Handler mainHandler = new Handler(Looper.getMainLooper());
+        mThemeEngineObserver = new ContentObserver(mainHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                String storePack = IconPackManager.getThemeStoreIconPack(mContext);
+                if (storePack == null) return;
+                String current = LauncherPrefs.ICON_PACK.get(mContext);
+                if (!TextUtils.equals(storePack, current)) {
+                    LauncherPrefs.get(mContext).put(LauncherPrefs.ICON_PACK, storePack);
+                    IconPackManager.clearCache();
+                    updateSystemState();
+                    try {
+                        LauncherAppState app = LauncherAppState.getInstance(mContext);
+                        if (app != null && app.getModel() != null) {
+                            app.getModel().forceReload("ThemeStoreIconPack");
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Failed reloading model after ThemeStore icon pack change", t);
+                    }
+                }
+            }
+        };
+        try {
+            mContext.getContentResolver().registerContentObserver(
+                    Settings.Secure.getUriFor("theme_engine_data"),
+                    false,
+                    mThemeEngineObserver);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed registering theme_engine_data observer", t);
+        }
     }
 
     @Override
@@ -78,7 +123,7 @@ public class LauncherIconProvider extends IconProvider {
         mSystemState = mSystemState.withTheme(
                 mThemeManager.getIconState().getThemeCode(),
                 mThemeManager.getIconState().isCircle())
-                .withAdditionalValues(Build.VERSION.INCREMENTAL + ":" + LauncherPrefs.ICON_PACK.get(mContext));
+                .withAdditionalValues(Build.VERSION.INCREMENTAL + ":" + IconPackManager.getActiveIconPack(mContext));
     }
 
     @Override

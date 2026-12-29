@@ -6,8 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
+import android.provider.Settings
 import android.util.Log
 import com.android.launcher3.LauncherPrefs
+import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
@@ -104,9 +106,32 @@ object IconPackManager {
     }
 
     @JvmStatic
+    fun getThemeStoreIconPack(context: Context): String? {
+        return try {
+            val jsonStr = Settings.Secure.getString(context.contentResolver, "theme_engine_data")
+                ?: return null
+            val themes = JSONObject(jsonStr).optJSONObject("themes") ?: return null
+            val iconPack = themes.optJSONObject("icon_pack") ?: return null
+            if (!iconPack.optBoolean("enabled", false)) return ""
+            val pkg = iconPack.optString("packageName", "")
+            if (pkg.isBlank() || pkg == "null") "" else pkg
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed parsing theme_engine_data icon pack", e)
+            null
+        }
+    }
+
+    @JvmStatic
+    fun getActiveIconPack(context: Context): String {
+        val local = LauncherPrefs.ICON_PACK.get(context)
+        if (!local.isNullOrBlank()) return local
+        return getThemeStoreIconPack(context) ?: ""
+    }
+
+    @JvmStatic
     fun getIconForComponent(context: Context, componentName: ComponentName?, densityDpi: Int): Drawable? {
         if (componentName == null) return null
-        val packPkg = LauncherPrefs.ICON_PACK.get(context)
+        val packPkg = getActiveIconPack(context)
         if (packPkg.isBlank()) return null
         ensureLoaded(context, packPkg)
         val res = cachedPackRes ?: return null
