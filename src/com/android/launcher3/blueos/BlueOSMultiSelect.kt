@@ -741,7 +741,7 @@ object BlueOSMultiSelect {
         for (item in selectedItems.values) {
             if (item.itemType == Favorites.ITEM_TYPE_FOLDER || item is FolderInfo) continue
             val cn = SecondaryDropTarget.getUninstallTarget(launcher, item) ?: continue
-            val key = "${cn.packageName}/${item.user.identifier}"
+            val key = "${cn.packageName}/${item.user.hashCode()}"
             if (!targets.containsKey(key)) {
                 targets[key] = cn to item
             }

@@ -31,6 +31,7 @@ import com.android.launcher3.LauncherSettings
 import com.android.launcher3.apppairs.AppPairIconDrawingParams
 import com.android.launcher3.apppairs.AppPairIconGraphic
 import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.graphics.PreloadIconDelegate.Companion.newPendingIcon
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.FastBitmapDrawable
