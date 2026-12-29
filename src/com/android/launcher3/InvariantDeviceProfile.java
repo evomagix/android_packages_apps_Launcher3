@@ -321,9 +321,11 @@ public class InvariantDeviceProfile {
             }
         };
         prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE,
-                SHOW_HOTSEAT_QSB, DV_ICON_SCALE, DV_TEXT_SCALE, DV_DRAWER_COLUMNS);
+                SHOW_HOTSEAT_QSB, WORKSPACE_ITEMS_LABEL_HIDDEN,
+                DV_ICON_SCALE, DV_TEXT_SCALE, DV_DRAWER_COLUMNS);
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
                 FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, SHOW_HOTSEAT_QSB,
+                WORKSPACE_ITEMS_LABEL_HIDDEN,
                 DV_ICON_SCALE, DV_TEXT_SCALE, DV_DRAWER_COLUMNS));
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
