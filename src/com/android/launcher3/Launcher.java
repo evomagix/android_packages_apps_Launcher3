@@ -1126,8 +1126,15 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onResume() {
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+        if (mQuickSpace == null || !mQuickSpace.isAttachedToWindow()) {
+            mQuickSpace = findViewById(R.id.reserved_container_workspace);
+        }
         if (mQuickSpace != null) {
-            mQuickSpace.onResume();
+            mQuickSpace.setVisibility(
+                    LauncherPrefs.SHOW_QUICKSPACE.get(this) ? View.VISIBLE : View.GONE);
+            if (LauncherPrefs.SHOW_QUICKSPACE.get(this)) {
+                mQuickSpace.onResume();
+            }
         }
         mLauncherUiState.setIsResumedActivity(true);
         DragView.removeAllViews(this);

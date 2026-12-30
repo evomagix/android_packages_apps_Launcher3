@@ -504,6 +504,22 @@ public class SettingsActivity extends CollapsingToolbarBaseActivity
                 case SHOW_HOTSEAT_QSB_KEY:
                     return launcherApps != null &&
                             launcherApps.isPackageEnabled(SEARCH_PACKAGE, myUserHandle());
+                case "pref_quickspace":
+                case "pref_quickspace_alt":
+                case "pref_quickspace_psonality":
+                case "pref_quickspace_np":
+                case "pref_quickspace_weather":
+                case "pref_quickspace_weather_city":
+                case "pref_quickspace_weather_text":
+                    preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                        Context ctx = getContext();
+                        if (ctx != null) {
+                            MAIN_EXECUTOR.post(() -> LauncherAppState.getInstance(ctx)
+                                    .getModel().forceReload("QuickSpaceChange"));
+                        }
+                        return true;
+                    });
+                    return true;
             }
             return true;
         }
